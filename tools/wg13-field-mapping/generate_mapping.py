@@ -254,6 +254,19 @@ SHARED_BASE_VIEWS = {
 # 其余菜单的真实视图谓词必须来自授权导出或后端配置，不得由名称推断。
 FIXED_KNOWN = {"密接名单": "无症状感染者", "确诊名单": "确诊病例"}
 
+# 同名菜单多个 moduleId 时，经只读查库复核后的结论与证据。
+# 只有这里的菜单才从「需复核」转为「已定位」，其余多候选仍保持待复核。
+MULTI_RESOLVED = {
+    "事件管理":
+        "ei_event 模型（565820472139186629）有 8 条启用列绑定，全部 f_bind_table=ei_event；"
+        "ei_event 1,352 行。另一候选 469065268790880645 的主表 mt294090217118276613 为 0 行，"
+        "31 个标签是 OA 药品差错示例（上报部门/药剂科分部门/差错人员/药品名称），"
+        "且 base_module_form/base_module_column 无任何绑定，属模板遗留。",
+    "应急物资出库单":
+        "两候选视觉模型字段名与类型完全一致（ei_outbound_shipments 15 列 + "
+        "ei_outbound_sub 18 列），差异仅审计字段的中文标签为空，选择结果不影响映射。",
+}
+
 # 平台 f_case_type 的合法枚举（来自 ei_case_entry 实际分布）
 CASE_TYPE_ENUM = ["输入性病例", "疑似病例", "聚集性病例", "本地病例", "复阳病例",
                   "境外输入", "无症状感染者", "确诊病例"]
@@ -763,6 +776,7 @@ def build(p, menus, demo_map):
             if c not in cands:
                 cands.append(c)
         chosen = info["model_id"] if info else ""
+        multi = bool(chosen and len(cands) > 1)
         inventory.append({
             "菜单": menu,
             "选中模型ID": chosen,
@@ -772,9 +786,11 @@ def build(p, menus, demo_map):
             "候选视觉名称": "; ".join(vis_names.get(c, "(缺失)") for c in cands),
             "候选主表": "; ".join(vis_mains.get(c, "(无)") for c in cands),
             "候选数": len(cands),
-            "状态": ("多候选已择一，需复核" if (chosen and len(cands) > 1) else
+            "状态": ("已定位" if (chosen and (not multi or menu in MULTI_RESOLVED)) else
+                     "多候选已择一，需复核" if multi else
                      "已定位" if chosen else
                      "候选均无视觉配置" if cands else "无moduleId"),
+            "选择依据": (MULTI_RESOLVED.get(menu, "需人工确认") if multi else ""),
         })
     return rows, summary, inventory
 
@@ -818,6 +834,7 @@ def self_test():
     assert len(MENUS) == 28, f"菜单数应为 28，实际 {len(MENUS)}"
     assert "密接名单" in MENUS and "密切名单" not in MENUS, "必须使用真实库菜单名「密接名单」"
     assert set(FIXED_KNOWN) <= set(SHARED_BASE_VIEWS), "固定分类必须属于共享底表菜单"
+    assert set(MULTI_RESOLVED) <= set(MENUS), "多候选复核结论必须对应已登记菜单"
     for menu, value in FIXED_KNOWN.items():
         assert SHARED_BASE_VIEWS[menu][0] == value, f"{menu} 的固定分类与 SHARED_BASE_VIEWS 不一致"
     for m in ("病例录入", "密接名单", "用户反馈"):
