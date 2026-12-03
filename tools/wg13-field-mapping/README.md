@@ -23,7 +23,7 @@
 - `物理表含该列`：该列是否真实存在于物理表
 - `V2行来源表` / `V2关联键` / `V2行数`：V2 数据来源及其关联键
 - `V2列名` / `匹配方式` / `取值来源`：映射结论
-- `状态`：已映射 / 关联回填 / 菜单常量 / 平台管理 / V2无该字段 / 无来源
+- `状态`：已映射 / 关联回填 / 派生取值 / 菜单常量 / 平台管理 / V2无该字段 / 无来源 / 列不存在
 
 ## 模型定位方式
 
@@ -50,14 +50,15 @@
 `ei_event` 视觉配置含 15 个字段，其中 11 个是主键/审计/流程列，进入映射的 4 个业务字段为
 `f_event_name`、`f_event_time`、`f_event_status`、`f_event_explain`。
 
-## 取值来源的六种判定
+## 取值来源的七种判定
 
 | 取值来源 | 含义 | 写入方式 |
 |---|---|---|
 | 直接取值 | V2 行来源表有同名列 | 一对一写入 |
 | 关联回填 | 平台列为外键或冗余快照 | 按外键关联其他表回填 |
+| 派生取值 | 平台列需从 V2 的 JSON 明细解析 | 解析 JSON 后取值，不是同名列 |
 | 菜单常量 | 平台按菜单写入固定值 | 写入常量或反查字典主键 |
-| 平台管理 | 审计/流程列 | 由平台在写入时生成，不从 V2 取 |
+| 平台管理 | 审计/流程列或子表父键 | 由平台在写入时生成，不从 V2 取 |
 | V2无该字段 | 平台列有语义，V2 已脱敏或不含该属性 | 保持空值或用既有数据 |
 | 无来源 | 需人工补齐或确认业务规则 | 不得臆造 |
 
@@ -130,14 +131,15 @@
 
 | 取值来源 | 数量 |
 |---|---:|
-| 已映射（直接取值） | 87 |
-| 关联回填 | 65 |
+| 直接取值 | 53 |
+| 关联回填 | 63 |
+| 派生取值 | 3 |
 | 菜单常量 | 4 |
-| 平台管理 | 25 |
-| V2无该字段 | 108 |
-| 无来源 | 386 |
+| 平台管理 | 38 |
+| V2无该字段 | 457 |
+| 无来源 | 57 |
 
-单独标记的 1 条配置缺陷：应急物资库的 `f_outbound_shipments`（标签「出库数量」）
+其中 1 条同时标记为配置缺陷：应急物资库的 `f_outbound_shipments`（标签「出库数量」）
 来自 `base_module_column` / `base_module_form`（模块 `623849416108880069`，2024-11-12 创建，
 仍为启用状态），绑定物理表 `ei_contingency_plan`。该列在 `ods_qingbaijiang` 全库不存在，
 视觉模型 `623537583774838789` 中也没有该字段，属遗留表单配置指向无效列，
@@ -146,6 +148,88 @@
 合计 675。与早期按菜单名匹配的 701 行相比减少 26 行，原因是改用 model_id 后：
 事件管理不再误取 OA 示例表的 30 个字段，只保留 `ei_event` 视觉配置的 4 个字段；
 人员证书及经历库由子表改为主表，去掉了重复字段。
+
+### 分域评审结论
+
+本次对原有 386 条「无来源」逐域复核，其中 329 条确认 V2 确实不含该属性
+（改为「V2无该字段」），57 条仍保留「无来源」。结论如下（未取得证据的一律保留「无来源」，
+不改写为映射）。
+
+**病例域（`ei_case_entry` 12 个菜单）**
+
+- `f_event`：改为两跳关联回填。行来源自带 `event_id`（`cases` / `investigations`）时取
+  `event_id -> events.display_name`；其余经 `case_id` / `source_case_id -> cases.event_id ->
+  events.display_name`。
+- `f_disease_id / f_disease_name / f_investigation_method_* / f_investigative_task_way_*`、
+  隔离方式/天数/病愈/医院/附件：标记「V2无该字段」，V2 演示集不含这些属性。
+- `f_case_type / f_case_type_id`：只有密接名单、确诊名单有外部依据，按「菜单常量」反查字典；
+  其余 10 个菜单保留「无来源」，等待视图谓词证据。
+- `f_case_source`：改为「无来源」。V2 的 `cohort` 是队列标识，不是病例来源字典，已从
+  `FK_MAP` 中移除。
+- `f_investigative_task / _id`：协查病例流调、协查病例录入、本区协查、外区协查的行来源
+  （`cooperation_investigations` / `cooperation_cases` / `local_assignments` /
+  `external_assignments`）有 `task_name`，按「直接取值」写入名称；其余 8 个菜单的 V2
+  行来源表没有任务外键，保留「无来源」。
+- 未建模的 4 张子表（`ei_historical_epidemiology` / `ei_history_sampling` / `ei_vaccination` /
+  `ei_tracking`）：父键列（`f_case_entry_id` / `f_case_id`）标记「平台管理」（导入器写入子表
+  父键），其余业务列标记「V2无该字段」。
+- `f_son_foreign_id`：这是「二级明细-外键」，一级父键 `f_foreign_id` 在 `SKIP` 中不输出，
+  按「平台管理」处理。
+
+**物资域**
+
+- 入库/出库明细的 V2 行来源不是单据头，而是独立子表 `inbound_lines` / `outbound_lines`
+  （各 300 行），按表级覆盖（见下节）。
+- 入库明细：`f_code -> material_code`、`f_number -> qty`、`f_unit -> unit`、
+  `f_lot_number -> batch_no` 直接取值；`f_name / f_specification` 经 `material_id ->
+  materials` 关联回填；有效期/供应商/单价/品牌/类别标记「V2无该字段」。
+- 出库明细：`f_contingency_id -> lot_id -> inventory.id` 关联回填；`f_code / f_lot_number /
+  f_out_number` 直接取值；`f_name` 关联回填；`f_available_quantity` 保留「无来源」
+  （需按库存实时计算）；`f_outbound_id` 与 `f_order_id` 为「平台管理」。
+- 单据头申请人、申请人科室、申请原因、单据头批次号：保留「无来源」；申请日期/栏目字段
+  标记「V2无该字段」。
+- 物资库：品牌/类别/流水号/在途数量/盈亏值/盈亏状态/有效期标记「V2无该字段」；
+  `f_available_quantity -> inventory.closing_qty` 为**语义推断**（可用数量按期末结存），
+  **需业务确认**；`f_outbound_shipments` 无来源且物理列不存在。
+- 物资基础档案：品牌/类别标记「V2无该字段」。
+
+**事件域**
+
+- `ei_event.f_event_status / f_event_explain`、应急预案 6 字段、队员岗位/任务状态/
+  职位/身份证号/国籍/任务次数/任务完成数：标记「V2无该字段」。
+- 协查任务：`f_investigative_task -> task_name` 直接取值；时间/单位/状态/描述标记
+  「V2无该字段」；`f_case_id` 保留「无来源」——任务与病例的关系在
+  `cooperation_cases.primary_task_id`，任务表没有病例标量列。
+- 应急队伍子表：`队员名称 -> members.display_name`，按 `members.team_id -> teams.id` 展开，
+  关联回填。
+- 人员证书及经历库：`inputField63e8b9 -> certificate_details_json.type`、
+  `datePickerFieldbd5750 -> certificate_details_json.expires_date`、
+  `inputField1230c5 -> experience_details_json.activity` 为「派生取值」（解析 JSON）；
+  等级/文件/内容/分数标记「V2无该字段」；主表 `member_id -> members.display_name` 关联回填。
+- 用户反馈：11 个字段全部「V2无该字段」，V2 演示集无反馈数据，平台反馈表 0 行。
+- 应急预案管理：6 个字段全部「V2无该字段」，V2 `emergency_plans` 只有事件/版本，
+  与平台预案属性不对应，平台预案表 0 行。
+
+**字典域**
+
+- 病例类型、发现方式、接触方式、流调方式、协查任务方式 5 个字典菜单全部标记
+  「V2无该字段」：字典由平台维护，V2 演示集不含字典数据，导入器不写字典菜单。
+- `DICT_LOOKUP` 的字典列名已按物理表实测修正；同时修复空标签误配问题
+  （`norm("")` 是任何串的子串，曾把无标签的字典外键误配成行来源表的 `id`）。
+
+### V2 子表行来源
+
+平台子表与 V2 行来源不是同名表，需按菜单显式覆盖：
+
+| 菜单 | 平台子表 | V2 行来源表 | 关联键 |
+|---|---|---|---|
+| 应急物资入库单 | `ei_emergency_supplies_procurement_subtable` | `inbound_lines` | `order_id -> inbound_orders.id` |
+| 应急物资出库单 | `ei_outbound_sub` | `outbound_lines` | `order_id -> outbound_orders.id` |
+| 应急队伍 | `ct806899121339238149` | `members` | `team_id -> teams.id` |
+
+其余菜单仍按主表 `DEMO_FOR_MENU` 的行来源取数；未建模的 4 张病例子表不设行来源
+（`V2行来源表=无对应`）。关联覆盖率实测 100%：`inbound_lines.order_id`、
+`outbound_lines.order_id`、`outbound_lines.lot_id`、`lines.material_id` 等均无悬空。
 
 ## 已确认的数据缺陷
 
@@ -174,6 +258,9 @@
 3. **12 个菜单共享底表且视图谓词未知**：若各菜单独立导入，同一条病例会被重复写入并互相污染
    `f_case_type`。必须按菜单合并为一次写入。但库内没有保存任何 `f_case_type` 过滤谓词，
    除密接/确诊外，其余 10 个菜单的分类必须先从授权导出或后端配置取得证据，不得按名称推断。
+   这也是剩余 57 条「无来源」的主因：病例域 49 条（病例来源 12、病例类型/ID 20、
+   协查任务关联 16、协查任务 `f_case_id` 1），物资域 8 条（入库头申请人/科室/原因/批次号 4、
+   出库头申请人/科室 2、出库明细可用数量 1、物资库出库数量 1）。导入时必须留空或由业务补录。
 4. **无幂等与回滚机制**：平台侧无批次号、无原子唯一键、无回滚执行器。
    参考实现见 `tools/wg10/import_gate.cjs`，其 `executionAllowed` 恒为 `false`。
 5. **事件表缺业务编号**：`ei_event` 无事件编号字段，1,352 行只有 151 个不同名称，
@@ -212,7 +299,7 @@ python tools/wg13-field-mapping/generate_mapping.py
 ```
 
 退出码：`0` = 全部字段有来源且模型唯一确定；`2` = 存在「无来源」字段
-（当前 386 条）；`1` = 输入异常。
+（当前 57 条，另有 1 条物理列不存在）；`1` = 输入异常。
 
 生成后会打印模型定位结果，当前为 `28/28 唯一确定`。
 
