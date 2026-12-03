@@ -1,0 +1,83 @@
+{
+  "scope": "OFFLINE_SYNTHETIC_ONLY",
+  "verified_data_commit": "86998a38eac5e283019aba382ad1d4ab01084c7d",
+  "method": "Fetched all 10 CSV files from GitHub at the pinned commit and independently parsed their rows; verified expected blob SHA, row count, marker, field width, unique IDs, archive/organization linkage, death-after-snapshot order, reporting linkage, quality/supervision/collaboration references and 120 reports × 5 recalculated metrics.",
+  "remote_readback_total": 13420,
+  "remote_readback_errors": [],
+  "tables": [
+    {
+      "task": "05-01",
+      "actual": 3000,
+      "blob_sha": "6893f7134add2db5aff2e19a73b7d92f1198859b",
+      "pass": true
+    },
+    {
+      "task": "05-02",
+      "actual": 2000,
+      "blob_sha": "c7eafc9ecbcf5e0301d50ca83a19c3150bf21401",
+      "pass": true
+    },
+    {
+      "task": "05-03",
+      "actual": 3000,
+      "blob_sha": "37bc6546591fb623b7dadbb61ddf124d0e9c5b1f",
+      "pass": true
+    },
+    {
+      "task": "05-04",
+      "actual": 3000,
+      "blob_sha": "a22fc87ad229b1f0a78da5cef2562d96aac52229",
+      "pass": true
+    },
+    {
+      "task": "05-05",
+      "actual": 500,
+      "blob_sha": "15fc790b2bb3798b7c67713df29e75528ae4adc5",
+      "pass": true
+    },
+    {
+      "task": "05-06",
+      "actual": 1000,
+      "blob_sha": "23cae167f8450adc92c9643fae1ea53ccf2b7fa0",
+      "pass": true
+    },
+    {
+      "task": "05-07",
+      "actual": 120,
+      "blob_sha": "029d2c96865555155a1cfce23df4f3f41a7e89e5",
+      "pass": true
+    },
+    {
+      "task": "05-08",
+      "actual": 300,
+      "blob_sha": "cb1e4678b1164c85a20fd273ab2d4ed14f72a6f8",
+      "pass": true
+    },
+    {
+      "task": "05-09",
+      "actual": 200,
+      "blob_sha": "bd45b17e3bf1255b5f9783a7d202775351c288da",
+      "pass": true
+    },
+    {
+      "task": "05-10",
+      "actual": 300,
+      "blob_sha": "48b439f0d3bb967585a1b76f2a91a613e9d120e7",
+      "pass": true
+    }
+  ],
+  "precommit_negative_controls": {
+    "rejected": 11,
+    "total": 11,
+    "source": "_生成与离线校验清单.json"
+  },
+  "node_cli_executed": false,
+  "ci_status": "NOT_VERIFIED",
+  "system_acceptance": {
+    "status": "BLOCKED",
+    "real_model_mapping": false,
+    "isolated_test_environment_confirmed": false,
+    "live_insert_executed": false,
+    "live_query_executed": false
+  }
+}

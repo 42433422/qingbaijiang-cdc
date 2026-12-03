@@ -1,0 +1,300 @@
+{
+  "workgroup": "WG05",
+  "scope": "SYNTHETIC_DEMO_ONLY",
+  "production_status": "BLOCKED_REAL_TEMPLATE_AND_ISOLATED_ENVIRONMENT_NOT_VERIFIED",
+  "target_total": 13420,
+  "generated_total": 13420,
+  "reporting_window": [
+    "2024-01-01",
+    "2026-11-30"
+  ],
+  "reporting_window_note": "2026Q4 is partial through November 30; counts of fixture records, not population prevalence or official statistics",
+  "tables": [
+    {
+      "task": "05-01",
+      "name": "慢性病监测档案",
+      "target": 3000,
+      "generated": 3000,
+      "file": "CSV/05-01_慢性病监测档案.csv",
+      "logical_fields": [
+        "id",
+        "subject_code",
+        "org_code",
+        "region_code",
+        "disease_group",
+        "onset_date",
+        "registered_date",
+        "status_at_cutoff",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-02",
+      "name": "慢性病发病记录",
+      "target": 2000,
+      "generated": 2000,
+      "file": "CSV/05-02_慢性病发病记录.csv",
+      "logical_fields": [
+        "id",
+        "archive_id",
+        "org_code",
+        "disease_group",
+        "onset_date",
+        "recorded_date",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-03",
+      "name": "慢性病患病记录",
+      "target": 3000,
+      "generated": 3000,
+      "file": "CSV/05-03_慢性病患病记录.csv",
+      "logical_fields": [
+        "id",
+        "archive_id",
+        "org_code",
+        "disease_group",
+        "snapshot_date",
+        "status_at_snapshot",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-04",
+      "name": "慢性病危险因素记录",
+      "target": 3000,
+      "generated": 3000,
+      "file": "CSV/05-04_慢性病危险因素记录.csv",
+      "logical_fields": [
+        "id",
+        "archive_id",
+        "org_code",
+        "assessment_date",
+        "risk_factor",
+        "risk_level",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-05",
+      "name": "死因监测记录",
+      "target": 500,
+      "generated": 500,
+      "file": "CSV/05-05_死因监测记录.csv",
+      "logical_fields": [
+        "id",
+        "archive_id",
+        "org_code",
+        "death_date",
+        "cause_group",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-06",
+      "name": "医疗机构上报记录",
+      "target": 1000,
+      "generated": 1000,
+      "file": "CSV/05-06_医疗机构上报记录.csv",
+      "logical_fields": [
+        "id",
+        "incidence_id",
+        "archive_id",
+        "org_code",
+        "submitted_date",
+        "review_status",
+        "review_date",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-07",
+      "name": "慢病监测报告",
+      "target": 120,
+      "generated": 120,
+      "file": "CSV/05-07_慢病监测报告.csv",
+      "logical_fields": [
+        "id",
+        "org_code",
+        "period",
+        "period_start",
+        "period_end",
+        "incidence_rows",
+        "prevalence_snapshot_rows",
+        "risk_rows",
+        "death_rows",
+        "submission_rows",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-08",
+      "name": "填报质量管理记录",
+      "target": 300,
+      "generated": 300,
+      "file": "CSV/05-08_填报质量管理记录.csv",
+      "logical_fields": [
+        "id",
+        "submission_id",
+        "org_code",
+        "issue_type",
+        "found_date",
+        "status",
+        "resolved_date",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-09",
+      "name": "监督考核记录",
+      "target": 200,
+      "generated": 200,
+      "file": "CSV/05-09_监督考核记录.csv",
+      "logical_fields": [
+        "id",
+        "quality_id",
+        "org_code",
+        "assessment_date",
+        "score",
+        "finding",
+        "status",
+        "closed_date",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    },
+    {
+      "task": "05-10",
+      "name": "跨机构业务协同记录",
+      "target": 300,
+      "generated": 300,
+      "file": "CSV/05-10_跨机构业务协同记录.csv",
+      "logical_fields": [
+        "id",
+        "archive_id",
+        "source_org",
+        "target_org",
+        "request_date",
+        "accepted_date",
+        "closed_date",
+        "status",
+        "data_class"
+      ],
+      "real_model_id": null,
+      "real_field_mapping": null,
+      "production_count": null,
+      "production_accepted": false
+    }
+  ],
+  "offline_generation_validation": {
+    "errors": [],
+    "deterministic": true,
+    "negative_controls": [
+      {
+        "name": "duplicate id",
+        "rejected": true,
+        "first_error": "05-01 duplicate/invalid id WG05-01-0001"
+      },
+      {
+        "name": "orphan archive",
+        "rejected": true,
+        "first_error": "05-02 orphan WG05-02-0001"
+      },
+      {
+        "name": "missing marker",
+        "rejected": true,
+        "first_error": "05-03 demo marker WG05-03-0001"
+      },
+      {
+        "name": "invalid date",
+        "rejected": true,
+        "first_error": "05-04 date assessment_date WG05-04-0001"
+      },
+      {
+        "name": "death chronology",
+        "rejected": true,
+        "first_error": "prevalence consistency WG05-03-0001"
+      },
+      {
+        "name": "submission org mismatch",
+        "rejected": true,
+        "first_error": "05-06 org mismatch WG05-06-0001"
+      },
+      {
+        "name": "report count drift",
+        "rejected": true,
+        "first_error": "report count incidence_rows WG05-07-0001"
+      },
+      {
+        "name": "quality false closure",
+        "rejected": true,
+        "first_error": "quality state WG05-08-0001"
+      },
+      {
+        "name": "supervision invalid score",
+        "rejected": true,
+        "first_error": "supervision score WG05-09-0001"
+      },
+      {
+        "name": "collaboration self transfer",
+        "rejected": true,
+        "first_error": "collaboration linkage WG05-10-0001"
+      },
+      {
+        "name": "row loss",
+        "rejected": true,
+        "first_error": "05-10 count"
+      }
+    ],
+    "method": "Executed generator, CSV serialization, parsing, verifier and fault injections in JS isolate before commit; repository Node CLI not yet executed"
+  },
+  "prohibited": [
+    "production import",
+    "official reporting",
+    "official statistics",
+    "real-person identifiers"
+  ],
+  "remaining_gates": [
+    "authorized read-only real model schema snapshot",
+    "confirm actual menu/model IDs and required fields/dictionaries/relation/view filters",
+    "confirm physically isolated test environment and authorization",
+    "map logical schema; dry-run",
+    "test insert, idempotent retry, list readback, report reconciliation, rollback and cleanup; retain independent receipts"
+  ]
+}
