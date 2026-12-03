@@ -215,7 +215,7 @@ FK_MAP = {
     "f_investigation_method_id": ["investigation_method_id"],
     "f_investigative_task_way_id": ["task_way_id"],
     "f_case_type": ["case_type"],
-    "f_case_source": ["case_source", "cohort"],
+    "f_case_source": ["case_source"],
     "f_status": ["status"],
     "f_member_id": ["member_id"],
 }
@@ -223,11 +223,11 @@ FK_MAP = {
 # 平台字典外键列：V2 无字典主键，只能按名称反查平台字典表
 # (平台列, 字典表, 字典名称列)
 DICT_LOOKUP = {
-    "f_case_type_id": ("ei_case_type", "f_name"),
+    "f_case_type_id": ("ei_case_type", "f_casetype"),
     "f_investigative_task_way_id": ("ei_investigative_task_way", "f_investigative_task_way_name"),
     "f_investigation_method_id": ("ei_investigation_method", "f_investigation_method"),
-    "f_discovery_method_id": ("ei_discovery_method", "f_discovery_method"),
-    "f_contract_method_id": ("ei_contract_method", "f_contract_method"),
+    "f_discovery_method_id": ("ei_discovery_method", "f_discovery_method_name"),
+    "f_contract_method_id": ("ei_contract_method", "f_contract_method_name"),
 }
 
 # 平台 ei_case_entry 上 12 个菜单共用一张表，靠 f_case_type 的枚举值区分视图。
@@ -288,6 +288,268 @@ CONST_COLS = {
     "f_memberid": ("平台按登录用户自动填充", None),
 }
 
+# 分域评审结论（只读查库取证，依据见 README「分域评审结论」）--------------------
+
+# 字典菜单：字典数据由平台维护，V2 演示集不含字典，导入器不写这些菜单
+PLATFORM_DICT_MENUS = {"病例类型", "发现方式", "接触方式", "流调方式", "协查任务方式"}
+
+# 病例域：V2 未建模的 4 张子表 -> 子表父键。父键由导入器写，其余属性 V2 无
+CASE_SUBTABLES_UNMODELED = {
+    "ei_historical_epidemiology": "f_case_entry_id",
+    "ei_history_sampling": "f_case_id",
+    "ei_vaccination": "f_case_entry_id",
+    "ei_tracking": "f_case_entry_id",
+}
+
+# 二级明细外键：不是一级父键，由平台维护
+SECOND_LEVEL_FK = "f_son_foreign_id"
+
+# 病例域：V2 无字典/无该属性的列
+CASE_DICT_COLS = {
+    "f_disease_id", "f_disease_name", "f_investigation_method_id",
+    "f_investigation_method_name", "f_investigative_task_way_id",
+    "f_investigative_task_way_name",
+}
+CASE_ABSENT_COLS = {
+    "f_upload_file", "f_isolation_form", "f_isolation_days", "f_recover", "f_hospital",
+    "f_associated_caseid",
+}
+
+# 子表行来源覆盖：物理子表 -> (V2 行来源表, 输出用关联键)
+SUB_ROW_SOURCES = {
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable"):
+        ("inbound_lines", "order_id -> inbound_orders.id"),
+    ("应急物资出库单", "ei_outbound_sub"):
+        ("outbound_lines", "order_id -> outbound_orders.id"),
+    ("应急队伍", "ct806899121339238149"):
+        ("members", "team_id -> teams.id"),
+}
+
+# 逐列评审结论：(菜单, 物理表, 物理列) -> (V2列名, 匹配方式, 取值来源)
+REVIEW_EXACT = {
+    # 事件域
+    ("事件管理", "ei_event", "f_event_status"):
+        (None, "V2 events 只有编号/名称/日期，无事件状态", "V2无该字段"),
+    ("事件管理", "ei_event", "f_event_explain"):
+        (None, "V2 events 无概述字段", "V2无该字段"),
+    # 协查任务
+    ("协查任务", "ei_investigative_task", "f_investigative_task"):
+        ("task_name", "取 cooperation_tasks.task_name", "直接取值"),
+    ("协查任务", "ei_investigative_task", "f_inves_time"):
+        (None, "V2 cooperation_tasks 无任务时间", "V2无该字段"),
+    ("协查任务", "ei_investigative_task", "f_investigative_unit"):
+        (None, "V2 cooperation_tasks 无任务单位", "V2无该字段"),
+    ("协查任务", "ei_investigative_task", "f_inves_status"):
+        (None, "V2 cooperation_tasks 无协查状态", "V2无该字段"),
+    ("协查任务", "ei_investigative_task", "f_inves_explain"):
+        (None, "V2 cooperation_tasks 无描述字段", "V2无该字段"),
+    ("协查任务", "ei_investigative_task", "f_case_id"):
+        (None, "任务-病例关系在 cooperation_cases.primary_task_id，任务表无病例标量列",
+         "无来源"),
+    # 物资档案
+    ("物资基础档案表", "ei_materials_basic_archives", "f_brand"):
+        (None, "V2 materials 无品牌", "V2无该字段"),
+    ("物资基础档案表", "ei_materials_basic_archives", "f_category"):
+        (None, "V2 materials 无物资类别", "V2无该字段"),
+    # 物资库
+    ("应急物资库", "ei_contingency_plan", "f_serial_number"):
+        (None, "V2 inventory 无采购单流水号", "V2无该字段"),
+    ("应急物资库", "ei_contingency_plan", "f_material_category"):
+        (None, "V2 inventory 无物资类别", "V2无该字段"),
+    ("应急物资库", "ei_contingency_plan", "f_brand"):
+        (None, "V2 inventory 无品牌", "V2无该字段"),
+    ("应急物资库", "ei_contingency_plan", "f_validity"):
+        (None, "V2 inventory 无有效期", "V2无该字段"),
+    ("应急物资库", "ei_contingency_plan", "f_transit_quantity"):
+        (None, "V2 inventory 无在途数量", "V2无该字段"),
+    ("应急物资库", "ei_contingency_plan", "f_profit_loss_quantity"):
+        (None, "V2 inventory 无盈亏值", "V2无该字段"),
+    ("应急物资库", "ei_contingency_plan", "f_profit_loss_status"):
+        (None, "V2 inventory 无盈亏状态", "V2无该字段"),
+    ("应急物资库", "ei_contingency_plan", "f_available_quantity"):
+        ("closing_qty", "取 inventory.closing_qty（可用数量按期末结存推断，需业务确认）",
+         "直接取值"),
+    ("应急物资库", "ei_contingency_plan", "f_outbound_shipments"):
+        (None, "平台配置列在物理表中不存在，V2 也无出库汇总字段", "无来源"),
+    # 入库单头
+    ("应急物资入库单", "ei_emergency_supplies_purchase_order", "f_proposer"):
+        (None, "V2 inbound_orders 无申请人", "无来源"),
+    ("应急物资入库单", "ei_emergency_supplies_purchase_order", "f_apply_for_department"):
+        (None, "V2 inbound_orders 无申请人科室", "无来源"),
+    ("应急物资入库单", "ei_emergency_supplies_purchase_order", "f_reason_for_applying"):
+        (None, "V2 inbound_orders 无申请原因", "无来源"),
+    ("应急物资入库单", "ei_emergency_supplies_purchase_order", "f_lot_number"):
+        (None, "单据头批次号需按明细汇总，V2 只在行级存 batch_no", "无来源"),
+    ("应急物资入库单", "ei_emergency_supplies_purchase_order", "f_application_date"):
+        (None, "V2 只有 posted_date（入库日期），无申请日期", "V2无该字段"),
+    ("应急物资入库单", "ei_emergency_supplies_purchase_order", "f_column"):
+        (None, "备用字段，V2 无对应列", "V2无该字段"),
+    # 入库明细
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_order_id"):
+        (None, "导入器写入子表父键", "平台管理"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_code"):
+        ("material_code", "取 inbound_lines.material_code", "直接取值"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_name"):
+        ("material_id -> materials.material_name",
+         "经 inbound_lines.material_id 关联 materials.material_name 回填", "关联回填"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_specification"):
+        ("material_id -> materials.specification",
+         "经 inbound_lines.material_id 关联 materials.specification 回填", "关联回填"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_number"):
+        ("qty", "取 inbound_lines.qty", "直接取值"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_unit"):
+        ("unit", "取 inbound_lines.unit", "直接取值"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_lot_number"):
+        ("batch_no", "取 inbound_lines.batch_no", "直接取值"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_validity_time"):
+        (None, "V2 inbound_lines 无有效期", "V2无该字段"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_supplier"):
+        (None, "V2 inbound_lines 无供应商", "V2无该字段"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_price"):
+        (None, "V2 inbound_lines 无单价", "V2无该字段"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_brand"):
+        (None, "V2 inbound_lines 无品牌", "V2无该字段"),
+    ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_category"):
+        (None, "V2 inbound_lines 无物资类别", "V2无该字段"),
+    # 出库单头
+    ("应急物资出库单", "ei_outbound_shipments", "f_proposer"):
+        (None, "V2 outbound_orders 无申请人", "无来源"),
+    ("应急物资出库单", "ei_outbound_shipments", "f_apply_for_department"):
+        (None, "V2 outbound_orders 无申请人科室", "无来源"),
+    ("应急物资出库单", "ei_outbound_shipments", "f_application_date"):
+        (None, "V2 只有 posted_date（出库日期），无申请日期", "V2无该字段"),
+    ("应急物资出库单", "ei_outbound_shipments", "f_column"):
+        (None, "备用字段，V2 无对应列", "V2无该字段"),
+    # 出库明细
+    ("应急物资出库单", "ei_outbound_sub", "f_outbound_id"):
+        (None, "导入器写入子表父键", "平台管理"),
+    ("应急物资出库单", "ei_outbound_sub", "f_contingency_id"):
+        ("lot_id -> inventory.id", "经 outbound_lines.lot_id 关联 inventory.id 回填",
+         "关联回填"),
+    ("应急物资出库单", "ei_outbound_sub", "f_code"):
+        ("material_code", "取 outbound_lines.material_code", "直接取值"),
+    ("应急物资出库单", "ei_outbound_sub", "f_lot_number"):
+        ("batch_no", "取 outbound_lines.batch_no", "直接取值"),
+    ("应急物资出库单", "ei_outbound_sub", "f_name"):
+        ("material_id -> materials.material_name",
+         "经 outbound_lines.material_id 关联 materials.material_name 回填", "关联回填"),
+    ("应急物资出库单", "ei_outbound_sub", "f_available_quantity"):
+        (None, "出库可用数量需按库存实时计算，V2 无该值", "无来源"),
+    ("应急物资出库单", "ei_outbound_sub", "f_out_number"):
+        ("qty", "取 outbound_lines.qty", "直接取值"),
+    # 应急队伍子表：按队伍展开成员
+    ("应急队伍", "ct806899121339238149", "userSelectField8f8cb8"):
+        ("display_name", "取 members.display_name（按 members.team_id 关联 teams.id 展开）",
+         "关联回填"),
+    ("应急队伍", "ct806899121339238149", "inputFieldb75b76"):
+        (None, "V2 members 无岗位", "V2无该字段"),
+    ("应急队伍", "ct806899121339238149", "selectField289a18"):
+        (None, "V2 members 无任务状态", "V2无该字段"),
+    # 队员信息
+    ("应急队员信息表", "mt806898396055996165", "inputFieldc1d370"):
+        (None, "V2 members 无职位", "V2无该字段"),
+    ("应急队员信息表", "mt806898396055996165", "inputFieldd367e6"):
+        (None, "V2 members 已脱敏，无身份证号码", "V2无该字段"),
+    ("应急队员信息表", "mt806898396055996165", "inputField3c3495"):
+        (None, "V2 members 无国籍", "V2无该字段"),
+    ("应急队员信息表", "mt806898396055996165", "inputNumberFielde21bde"):
+        (None, "V2 members 无任务次数", "V2无该字段"),
+    ("应急队员信息表", "mt806898396055996165", "inputFieldf7523c"):
+        (None, "V2 members 无任务完成数", "V2无该字段"),
+    # 证书与经历
+    ("人员证书及经历库", "ct806889173360314117", "inputField63e8b9"):
+        ("certificate_details_json.type",
+         "解析 certificate_details_json.type（演示集为类型代码）", "派生取值"),
+    ("人员证书及经历库", "ct806889173360314117", "inputField3b72da"):
+        (None, "V2 证书明细无等级", "V2无该字段"),
+    ("人员证书及经历库", "ct806889173360314117", "datePickerFieldbd5750"):
+        ("certificate_details_json.expires_date",
+         "解析 certificate_details_json.expires_date", "派生取值"),
+    ("人员证书及经历库", "ct806889173360314117", "uploadFileField19007d"):
+        (None, "V2 演示集不含证书文件", "V2无该字段"),
+    ("人员证书及经历库", "ct806889173360314118", "inputField1230c5"):
+        ("experience_details_json.activity",
+         "解析 experience_details_json.activity（演示集为活动代码）", "派生取值"),
+    ("人员证书及经历库", "ct806889173360314118", "inputFieldc0b457"):
+        (None, "V2 经历明细无培训内容", "V2无该字段"),
+    ("人员证书及经历库", "ct806889173360314118", "inputField1a9e85"):
+        (None, "V2 经历明细无培训分数", "V2无该字段"),
+    ("人员证书及经历库", "mt806889173351925509", "userSelectField525e15"):
+        ("member_id -> members.display_name",
+         "经 member_id 关联 members.display_name 回填", "关联回填"),
+}
+
+# 整菜单评审结论：平台侧无 V2 对应属性
+REVIEW_MENU = {
+    "应急预案管理": (None, "V2 emergency_plans 只有事件/版本，平台预案表无预案属性且 0 行",
+                     "V2无该字段"),
+    "用户反馈": (None, "V2 演示集无用户反馈数据，平台反馈表 0 行", "V2无该字段"),
+}
+
+
+def review_match(menu, table, col, label, dcols, ref_join=None, row_tbl=None):
+    """分域评审结论。命中返回 (V2列名, 匹配方式, 取值来源)，未覆盖返回 None。"""
+    dcols = dcols or set()
+    row_tbl = row_tbl or ""
+
+    if menu in PLATFORM_DICT_MENUS:
+        return None, "字典由平台维护，V2 演示集不含字典数据，导入器不写字典菜单", "V2无该字段"
+
+    if table in CASE_SUBTABLES_UNMODELED:
+        if col == CASE_SUBTABLES_UNMODELED[table]:
+            return None, "导入器写入子表父键", "平台管理"
+        return None, "V2 未建模该子表，无对应属性", "V2无该字段"
+
+    if col == SECOND_LEVEL_FK:
+        return None, "二级明细外键由平台管理", "平台管理"
+
+    rule = REVIEW_EXACT.get((menu, table, col))
+    if rule:
+        return rule
+
+    if menu in REVIEW_MENU:
+        return REVIEW_MENU[menu]
+
+    if table == "ei_case_entry":
+        if col == "f_event":
+            # 事件名称不在病例底表，需两跳：行来源 -> 事件 id -> events.display_name
+            if "event_id" in dcols:
+                return ("event_id -> events.display_name",
+                        "经行来源 event_id 关联 events.display_name 两跳回填", "关联回填")
+            if ref_join:
+                return (f"{ref_join} -> cases.event_id -> events.display_name",
+                        f"经 {ref_join} 关联 cases.event_id 再关联 events.display_name 两跳回填",
+                        "关联回填")
+        if col in CASE_DICT_COLS:
+            return None, "V2 无病症/流调方式/协查任务方式字典字段", "V2无该字段"
+        if col in CASE_ABSENT_COLS:
+            return None, "V2 演示集不含该病例属性", "V2无该字段"
+        if col == "f_investigative_task":
+            if "task_name" in dcols:
+                return "task_name", "取协查行来源 task_name", "直接取值"
+            return None, "V2 行来源表无任务外键，任务名称无法回填", "无来源"
+        if col == "f_investigative_task_id" and "task_id" not in dcols \
+                and "primary_task_id" not in dcols:
+            return None, "V2 行来源表无任务外键", "无来源"
+        if col in ("f_case_type", "f_case_type_id") and menu not in FIXED_KNOWN:
+            return None, "12 个菜单共享 ei_case_entry，库内无该菜单的视图谓词，病例类型不赋值", "无来源"
+        if col == "f_case_source":
+            return None, "V2 cohort 是队列标识，不是病例来源字典", "无来源"
+    return None
+
+
+def status_of(src):
+    """取值来源 -> 状态列"""
+    return {
+        "直接取值": "已映射",
+        "派生取值": "派生取值",
+        "关联回填": "关联回填",
+        "菜单常量": "菜单常量",
+        "平台管理": "平台管理",
+        "V2无该字段": "V2无该字段",
+    }.get(src, "无来源")
+
+
 # 物理列名 -> 中文标签，用于字典型菜单反推
 COL_LABEL_HINTS = [
     (r"_name$", "名称"), (r"_id$", "id"), (r"_date$|_time$", "日期"),
@@ -335,8 +597,10 @@ def match_v2(label, col, dcols, v2_all=None, ref_cols=None, ref_join=None):
     # 平台字典外键列：按名称反查字典表主键
     if col in DICT_LOOKUP:
         dict_tbl, dict_col = DICT_LOOKUP[col]
+        # 空标签不得参与包含匹配：norm("") 是任何串的子串，会把无标签的
+        # 字典外键误配到行来源表的第一个候选列（实测曾误配成 id）
         for k, cands in LABEL_TO_V2.items():
-            if norm(k) in norm(label or "") or norm(label or "") in norm(k):
+            if pl and (norm(k) in pl or pl in norm(k)):
                 for c in cands:
                     if c in dcols and c not in ("status",):
                         return c, f"取 {c} 后按名称反查 {dict_tbl}.{dict_col}", "关联回填"
@@ -676,6 +940,15 @@ def build(p, menus, demo_map):
         emitted = set()
         for t, info in tbl_info.items():
             pcset = {c: dt for c, dt in p.cols_of(t)} if p.rows_of(t) is not None else {}
+            # 子表行来源可能与菜单级 demo 不同；V2 未建模的子表没有行来源
+            if (menu, t) in SUB_ROW_SOURCES:
+                row_tbl, row_join = SUB_ROW_SOURCES[(menu, t)]
+                tcols, join = p.demo_cols(row_tbl), None
+            elif t in CASE_SUBTABLES_UNMODELED:
+                row_tbl, row_join, tcols, join = "", "", set(), None
+            else:
+                row_tbl, row_join, tcols, join = demo, ref_join, dcols, ref_join
+            trows = p.demo_rows(row_tbl) if row_tbl else 0
             flds = info["fields"]
             if not flds and p.rows_of(t) is not None:
                 # 无可视化字段定义时，按物理表实际列反推
@@ -686,6 +959,8 @@ def build(p, menus, demo_map):
                 if not fkey or fkey in SKIP or fkey in emitted:
                     continue
                 emitted.add(fkey)
+                # 配置列名可能带 tableField 前缀，匹配时用物理列名
+                match_col = fkey.split("-", 1)[1] if "-" in fkey else fkey
                 if fkey == "f_case_type" and view_type:
                     # 菜单在共享底表上固定写入同一病例类型
                     v2, how, src = None, f"按菜单写入固定值「{view_type}」", "菜单常量"
@@ -693,15 +968,16 @@ def build(p, menus, demo_map):
                     # 病例类型主键按固定类型名反查 ei_case_type.f_id
                     v2, how, src = None, f"按固定类型「{view_type}」反查 ei_case_type.f_id", "菜单常量"
                 else:
-                    # 配置列名可能带 tableField 前缀，匹配时用物理列名
-                    match_col = fkey.split("-", 1)[1] if "-" in fkey else fkey
-                    v2, how, src = match_v2(label, match_col, dcols, v2_all, ref_cols, ref_join)
+                    v2, how, src = (review_match(menu, t, match_col, label, tcols, join, row_tbl)
+                                    or match_v2(label, match_col, tcols, v2_all, ref_cols, join))
                 exists = fkey in pcset
                 # 配置里的列名带 tableField 前缀（如 tableField160-f_code），
                 # 物理表列名是 f_code，需要剥前缀再判定
                 if not exists and "-" in fkey:
                     tail = fkey.split("-", 1)[1]
                     exists = tail in pcset
+                if not exists:
+                    v2, how, src = None, f"{how}；物理表无此列", "无来源"
                 mapped += bool(v2)
                 unmapped += (not v2)
                 rows.append({
@@ -710,16 +986,12 @@ def build(p, menus, demo_map):
                     "表角色": info["kind"], "物理表": t,
                     "物理表行数": p.rows_of(t), "关联主表": info["rel"], "外键字段": info["fk"],
                     "平台列名": fkey, "平台列标签": label or "",
-                    "平台列类型": pcset.get(fkey, f.get("dataType") or ""),
+                    "平台列类型": pcset.get(fkey, pcset.get(match_col, f.get("dataType") or "")),
                     "物理表含该列": "是" if exists else "否",
-                    "V2行来源表": demo or "", "V2关联键": ref_join or "", "V2行数": drow,
+                    "V2行来源表": row_tbl or "无对应", "V2关联键": row_join or "",
+                    "V2行数": trows,
                     "V2列名": v2 or "", "匹配方式": how, "取值来源": src,
-                    "状态": ("列不存在" if not exists else
-                             "已映射" if src == "直接取值" else
-                             "关联回填" if src == "关联回填" else
-                             "菜单常量" if src == "菜单常量" else
-                             "平台管理" if src == "平台管理" else
-                             "V2无该字段" if src == "V2无该字段" else "无来源"),
+                    "状态": ("列不存在" if not exists else status_of(src)),
                 })
         for enc, (full, bind) in forms.get(menu, {}).items():
             if enc in SKIP or enc in emitted:
@@ -727,6 +999,14 @@ def build(p, menus, demo_map):
             emitted.add(enc)
             tbl = bind if bind and p.rows_of(bind) is not None else main_tbl
             pcset = {c: dt for c, dt in p.cols_of(tbl)} if p.rows_of(tbl) is not None else {}
+            if (menu, tbl) in SUB_ROW_SOURCES:
+                row_tbl, row_join = SUB_ROW_SOURCES[(menu, tbl)]
+                tcols, join = p.demo_cols(row_tbl), None
+            elif tbl in CASE_SUBTABLES_UNMODELED:
+                row_tbl, row_join, tcols, join = "", "", set(), None
+            else:
+                row_tbl, row_join, tcols, join = demo, ref_join, dcols, ref_join
+            trows = p.demo_rows(row_tbl) if row_tbl else 0
             # 表单配置列名可能带 tableField 前缀（tableField160-f_code），
             # 匹配与存在性判定都使用剥离后的物理列名
             match_col = enc.split("-", 1)[1] if "-" in enc else enc
@@ -736,8 +1016,11 @@ def build(p, menus, demo_map):
                 how, src = "子表主键别名（物理列 f_id）", "平台管理"
                 v2 = None
             else:
-                v2, how, src = match_v2(full, match_col, dcols, v2_all, ref_cols, ref_join)
+                v2, how, src = (review_match(menu, tbl, match_col, full, tcols, join, row_tbl)
+                                or match_v2(full, match_col, tcols, v2_all, ref_cols, join))
                 exists = enc in pcset or match_col in pcset
+            if not exists:
+                v2, how, src = None, f"{how}；物理表无此列", "无来源"
             mapped += bool(v2)
             unmapped += (not v2)
             rows.append({
@@ -748,14 +1031,10 @@ def build(p, menus, demo_map):
                 "平台列名": enc, "平台列标签": full or "",
                 "平台列类型": pcset.get(enc, pcset.get(match_col, "")),
                 "物理表含该列": "是" if exists else "否",
-                "V2行来源表": demo or "", "V2关联键": ref_join or "", "V2行数": drow,
+                "V2行来源表": row_tbl or "无对应", "V2关联键": row_join or "",
+                "V2行数": trows,
                 "V2列名": v2 or "", "匹配方式": how, "取值来源": src,
-                "状态": ("列不存在" if not exists else
-                         "已映射" if src == "直接取值" else
-                         "关联回填" if src == "关联回填" else
-                         "菜单常量" if src == "菜单常量" else
-                         "平台管理" if src == "平台管理" else
-                         "V2无该字段" if src == "V2无该字段" else "无来源"),
+                "状态": ("列不存在" if not exists else status_of(src)),
             })
 
         summary.append({
@@ -839,6 +1118,52 @@ def self_test():
         assert SHARED_BASE_VIEWS[menu][0] == value, f"{menu} 的固定分类与 SHARED_BASE_VIEWS 不一致"
     for m in ("病例录入", "密接名单", "用户反馈"):
         assert m in DEMO_FOR_MENU, f"{m} 缺少 V2 映射声明"
+    # 分域评审：空标签的字典外键不得命中行来源表首列 id
+    got, how, src = match_v2("", "f_case_type_id", ["id"], v2_all)
+    if got == "id":
+        failed.append(("空标签字典外键", got, how, src))
+    # 分域评审：cohort 是队列标识，不是病例来源
+    got, how, src = match_v2("病例来源", "f_case_source", ["cohort"], v2_all)
+    if src != "无来源":
+        failed.append(("病例来源-cohort", got, how, src))
+    # 分域评审逐列结论
+    review_cases = [
+        ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_code", "物资编号",
+         {"material_code"}, "", "inbound_lines", "material_code", "直接取值"),
+        ("应急物资入库单", "ei_emergency_supplies_procurement_subtable", "f_name", "物资名称",
+         {"material_id"}, "", "inbound_lines", "material_id -> materials.material_name", "关联回填"),
+        ("应急物资库", "ei_contingency_plan", "f_outbound_shipments", "出库数量",
+         {"opening_qty"}, None, "inventory", None, "无来源"),
+        ("协查任务", "ei_investigative_task", "f_case_id", "协查关联病例id",
+         {"id"}, None, "cooperation_tasks", None, "无来源"),
+        ("应急队员信息表", "mt806898396055996165", "inputFieldd367e6", "身份证号码",
+         {"id"}, None, "members", None, "V2无该字段"),
+        ("人员证书及经历库", "ct806889173360314117", "inputField63e8b9", "证书名称",
+         set(), None, "", "certificate_details_json.type", "派生取值"),
+        ("人员证书及经历库", "ct806889173360314117", "f_son_foreign_id", "二级明细-外键",
+         set(), None, "", None, "平台管理"),
+        ("流调方式", "ei_investigation_method", "f_investigation_method", "流调方式名",
+         set(), None, "", None, "V2无该字段"),
+    ]
+    for menu, table, col, label, dcols2, ref_join, row_tbl, want_col, want_src in review_cases:
+        got, how, src = review_match(menu, table, col, label, dcols2, ref_join, row_tbl)
+        if (got, src) != (want_col, want_src):
+            failed.append((menu, table, col, want_col, want_src, got, how, src))
+    # 事件名称两跳回填
+    for menu, dcols2, ref_join, row_tbl, want in [
+        ("病例录入", {"event_id"}, None, "cases", "event_id -> events.display_name"),
+        ("信息采集", {"case_id"}, "case_id", "information_collection",
+         "case_id -> cases.event_id -> events.display_name"),
+    ]:
+        got, how, src = review_match(menu, "ei_case_entry", "f_event", "事件名称", dcols2,
+                                     ref_join, row_tbl)
+        if src != "关联回填" or got != want:
+            failed.append((menu, "f_event", want, got, how, src))
+    # 未建模子表：父键平台管理，其余 V2无
+    for col, want_src in [("f_case_id", "平台管理"), ("f_sampling_time", "V2无该字段")]:
+        got, how, src = review_match("信息采集", "ei_history_sampling", col, "", set(), None, "")
+        if src != want_src:
+            failed.append(("未建模子表", col, want_src, got, how, src))
     if failed:
         for f in failed:
             print("FAIL", f)
