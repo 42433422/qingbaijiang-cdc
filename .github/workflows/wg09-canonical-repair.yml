@@ -1,0 +1,24 @@
+name: WG09 canonical synthetic data repair
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read back all repaired CSV and JSON tables and verify real source joins
+        shell: bash
+        run: |
+          node '演示数据/关联修复版_V2_仅演示/repair.mjs' --verify > "$RUNNER_TEMP/wg09-v2.json"
+          jq -e '.passed == true and (.checks | length) == 16 and (.negative_controls | length) == 21 and ([.negative_controls[].rejected] | all) and .live_acceptance == "BLOCKED" and .production_import == false' "$RUNNER_TEMP/wg09-v2.json"
+          cat "$RUNNER_TEMP/wg09-v2.json"
