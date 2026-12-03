@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "source_data_commit": "75cc3541979af53f7e82734ffe00d63173d8618c",
+  "scope": "isolated synthetic demo only; no live-system verification",
+  "result": {
+    "passed": true,
+    "total": 13100,
+    "counts": {
+      "04-01": 3000,
+      "04-02": 2600,
+      "04-03": 2600,
+      "04-04": 300,
+      "04-05": 50,
+      "04-06": 300,
+      "04-07": 3000,
+      "04-08": 300,
+      "04-09": 300,
+      "04-10": 120,
+      "04-11": 300,
+      "04-12": 100,
+      "04-13": 100,
+      "04-14": 30
+    },
+    "errors": []
+  },
+  "negative_controls": [
+    {
+      "name": "duplicate ID",
+      "rejected": true
+    },
+    {
+      "name": "missing demo marker",
+      "rejected": true
+    },
+    {
+      "name": "broken foreign key",
+      "rejected": true
+    },
+    {
+      "name": "wrong statistics",
+      "rejected": true
+    },
+    {
+      "name": "missing row",
+      "rejected": true
+    },
+    {
+      "name": "unsafe threshold",
+      "rejected": true
+    },
+    {
+      "name": "invalid chronological order",
+      "rejected": true
+    }
+  ],
+  "provisional_labels": {
+    "04-09": "数据质量整改记录",
+    "04-10": "传染病统计报告",
+    "04-11": "防控措施记录"
+  },
+  "inferred_count": {
+    "04-12": 100
+  },
+  "production_import": "prohibited",
+  "server_rows_verified": null,
+  "server_mapping_verified": false
+}
