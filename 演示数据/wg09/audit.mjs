@@ -66,7 +66,8 @@ function audit(data){
     rule('09-11','应急队伍与人员',[],['现有队伍和队员CSV无队伍成员关系字段；需队伍ID、人员ID及有效归属时间']),
     rule('09-12','人员与证书',[],['需稳定人员ID、证书ID、证书类型、有效期与人员范围；姓名及证书管理摘要不能作为唯一关系依据']),
     rule('09-13','应急事件与预案',[link('应急预案管理','事件管理','事件名称')],['需稳定事件ID、预案版本、处置流程实例及节点回执；名称仅用于诊断']),
-    rule('09-14','慢病档案与监测',[],['基线未见慢病档案/监测CSV；需档案ID、监测记录ID、上报机构、时间和业务状态'])
+    rule('09-14','慢病档案与监测',[],['基线未见慢病档案/监测CSV；需档案ID、监测记录ID、上报机构、时间和业务状态']),
+    rule('09-15','风险评估与干预',[link('健康风险等级结果','健康风险评估记录','评估ID','评估ID'),link('健康干预措施记录','健康风险评估记录','评估ID','评估ID'),link('干预效果评估记录','健康干预措施记录','干预ID','干预ID'),rows('健康风险评估记录',['评估日期'],'评估日期有效',r=>hasTime(r['评估日期'])),rows('健康干预措施记录',['干预日期'],'干预日期有效',r=>hasTime(r['干预日期']))],['需权威评估/干预/效果关联键、评估先于干预先于效果、风险等级及实际状态；独立合成数据不得替代平台回执'])
   ];
   return {scope:'offline demo CSV only; never production acceptance',rules,passed:rules.filter(r=>r.status==='PASS').length,failed:rules.filter(r=>r.status==='FAIL').length,blocked:rules.filter(r=>r.status==='BLOCKED').length};
 }
@@ -83,14 +84,15 @@ function selfTest(){
   assert(inspectLink({...d,c:parseCsv('ID,证件号码\n1,D1')},'c','p','ID','ID',[['证件号码','证件号码']]).status==='PASS','unique same identity');
   assert(inspectRows(d,'c',['unknown'],'missing field',()=>true).status==='BLOCKED','missing field');
   assert(inspectRows(d,'c',['ID'],'nonblank',r=>!!r.ID).violations===1,'row violation');
-  const blank=audit({});assert(blank.rules.length===14&&blank.passed===0&&blank.blocked===14,'all fourteen fail closed when evidence absent');
+  const blank=audit({});assert(blank.rules.length===15&&blank.passed===0&&blank.blocked===15,'all fifteen fail closed when evidence absent');
   const linked=audit({'病例录入':parseCsv('ID,病例编号,证件号码\nA,C1,D1\nB,C2,D2'),'病人基础信息':parseCsv('证件号码\nD1\nD2'),'初筛阳性名单':parseCsv('病例编号,证件号码\nC1,D2'),'转运管理':parseCsv('病例id,病例编号,转运时间,转运状态\nA,C2,2026-01-02,待转运')});
   assert(linked.rules[0].status==='PASS'&&linked.rules[1].status==='FAIL','patient and screening separate');
   assert(linked.rules[6].checks[2].status==='FAIL','two valid but inconsistent transfer references');
+  assert(blank.rules[14].id==='09-15'&&blank.rules[14].status==='BLOCKED','risk intervention evidence required');
   assert(!JSON.stringify(linked).includes('D1')&&!JSON.stringify(linked).includes('D2'),'no row identifiers in report');
   return n;
 }
-const tables=['病人基础信息','病例录入','初筛阳性名单','确诊名单','密接名单','次密名单','开展流调','流调完成情况','协查病例录入','协查任务','本区协查','外区协查','协查病例流调','转运管理','物资基础档案表','应急物资库','应急物资入库单','应急物资出库单','应急队伍','应急队员信息表','人员证书及经历库','资质管理','事件管理','应急预案管理'];
+const tables=['病人基础信息','病例录入','初筛阳性名单','确诊名单','密接名单','次密名单','开展流调','流调完成情况','协查病例录入','协查任务','本区协查','外区协查','协查病例流调','转运管理','物资基础档案表','应急物资库','应急物资入库单','应急物资出库单','应急队伍','应急队员信息表','人员证书及经历库','资质管理','事件管理','应急预案管理','健康风险评估记录','健康风险等级结果','健康干预措施记录','干预效果评估记录'];
 const args=process.argv.slice(2);
 if(args.length===1&&args[0]==='--self-test'){console.log(JSON.stringify({selfTestsPassed:selfTest()}))}
 else{
