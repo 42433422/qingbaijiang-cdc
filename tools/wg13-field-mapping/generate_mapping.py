@@ -475,28 +475,98 @@ def load_bind_tables(p, menus):
     return out
 
 
-def load_vis(p, menus):
+def load_menu_models(p, menus):
+    """菜单名 -> {menu_id, model_id}，model_id = base_module.f_property_json.moduleId
+
+    这是 platform_repair 使用的接口约定：菜单自身 f_id 不等于视觉模型 ID，
+    必须用 moduleId 去查 base_visual_dev.f_id。
+
+    同名菜单可能有多个 moduleId（如「事件管理」与「事件添加」）。
+    选择规则：主表以 ei_ 开头的业务模型优先，其次视觉名称与菜单名一致，最后保持原序。
+    所有候选与选中理由都会写入 model_inventory.csv，供人工复核。
+    """
+    q = ",".join(["%s"] * len(menus))
+    rows = p.query(
+        f"SELECT f_id, f_full_name, f_property_json FROM `{p.db}`.base_module "
+        f"WHERE (f_delete_mark IS NULL OR f_delete_mark=0) AND f_full_name IN ({q})", menus)
+    vis_names, vis_mains = {}, {}
+    for fid, fname, td in p.query(
+            f"SELECT f_id, f_full_name, f_tables_data FROM `{p.db}`.base_visual_dev"):
+        fid = str(fid)
+        vis_names[fid] = fname
+        if not td:
+            continue
+        try:
+            data = json.loads(td)
+        except Exception:
+            continue
+        if not isinstance(data, list):
+            continue
+        mains = [t.get("table") for t in data
+                 if str(t.get("typeId")) == "1" and t.get("table")]
+        if mains:
+            vis_mains[fid] = mains[0]
+
+    out, candidates = {}, {}
+    for menu_id, name, prop in rows:
+        try:
+            model_id = json.loads(prop or "{}").get("moduleId")
+        except Exception:
+            model_id = None
+        if not model_id:
+            continue
+        model_id = str(model_id)
+        if model_id not in candidates.setdefault(name, []):
+            candidates[name].append(model_id)
+    for name, cands in candidates.items():
+        valid = [c for c in cands if c in vis_names]
+        if not valid:
+            continue
+        valid.sort(key=lambda c: (0 if vis_mains.get(c, "").lower().startswith("ei_") else 1,
+                                  0 if vis_names.get(c) == name else 1))
+        chosen = valid[0]
+        out[name] = {"menu_id": "", "model_id": chosen}
+    return out, candidates, vis_names, vis_mains
+
+
+def load_vis(p, menu_models):
+    """按 model_id 精确取视觉模型，返回 菜单 -> [(model_id, 来源表, 表结构列表)]"""
+    model_to_menu = {}
+    for menu, info in menu_models.items():
+        model_to_menu.setdefault(info["model_id"], menu)
+    if not model_to_menu:
+        return {}
+    ids = list(model_to_menu)
     recs = {}
     for tbl in ("base_visual_dev", "base_visual_release"):
-        for vid, fname, td in p.query(
-                f"SELECT f_id, f_full_name, f_tables_data FROM `{p.db}`.`{tbl}`"):
-            if fname not in menus or not td:
-                continue
-            try:
-                data = json.loads(td)
-            except Exception:
-                continue
-            if not isinstance(data, list):
-                continue
-            ents = []
-            for t in data:
-                if not t.get("table"):
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            q = ",".join(["%s"] * len(chunk))
+            for vid, td in p.query(
+                    f"SELECT f_id, f_tables_data FROM `{p.db}`.`{tbl}` WHERE f_id IN ({q})", chunk):
+                vid = str(vid)
+                menu = model_to_menu.get(vid)
+                if not menu or not td:
                     continue
-                ents.append((t["table"], "主表" if t.get("typeId") == 1 else "子表",
-                             t.get("relationTable") or "", t.get("tableField") or "",
-                             t.get("tableName") or "", t.get("fields") or []))
-            if ents:
-                recs.setdefault(fname, []).append((vid, tbl, ents))
+                try:
+                    data = json.loads(td)
+                except Exception:
+                    continue
+                if not isinstance(data, list):
+                    continue
+                ents = []
+                for t in data:
+                    name = t.get("table")
+                    if not name:
+                        continue
+                    kind = str(t.get("typeId"))
+                    if kind not in ("0", "1"):
+                        continue
+                    ents.append((name, "主表" if kind == "1" else "子表",
+                                 t.get("relationTable") or "", t.get("tableField") or "",
+                                 t.get("tableName") or "", t.get("fields") or []))
+                if ents:
+                    recs.setdefault(menu, []).append((vid, tbl, ents))
     return recs
 
 
@@ -517,7 +587,8 @@ def load_form_fields(p, menus):
 
 def build(p, menus, demo_map):
     binds = load_bind_tables(p, menus)
-    vis = load_vis(p, menus)
+    menu_models, model_candidates, vis_names, vis_mains = load_menu_models(p, menus)
+    vis = load_vis(p, menu_models)
     forms = load_form_fields(p, menus)
 
     # V2 全部列名索引：用于判断平台冗余列的属性在 V2 中是否存在
@@ -545,6 +616,7 @@ def build(p, menus, demo_map):
                 best = (score, vsrc, ents)
         ventries = best[2] if best else []
 
+        model_id = menu_models.get(menu, {}).get("model_id", "")
         tbl_info = {}
         for t, kind, rel_t, fk, tname, flds in ventries:
             tbl_info.setdefault(t, {"kind": kind, "rel": rel_t, "fk": fk,
@@ -558,7 +630,9 @@ def build(p, menus, demo_map):
                            "fields": [], "src": "物理表结构"}
 
         if not tbl_info:
-            summary.append({"菜单": menu, "主表": "未找到", "主表行数": None, "主表来源": "",
+            summary.append({"菜单": menu, "模型ID": model_id, "模型类型": "未解析",
+                            "视图谓词": "", "谓词证据": "非共享底表",
+                            "主表": "未找到", "主表行数": None, "主表来源": "",
                             "子表": "", "V2行来源表": demo or "无对应", "V2关联键": ref_join or "",
                             "V2行数": drow, "平台字段数": 0, "已映射": 0, "未匹配": 0,
                             "视图病例类型": view_type, "状态": "平台无该菜单的有效配置"})
@@ -570,6 +644,20 @@ def build(p, menus, demo_map):
         mains.sort(key=lambda x: -x[1])
         main_tbl, main_rows = mains[0][0], mains[0][1]
         subs = [f"{t}({p.rows_of(t)})" for t in tbl_info if t != main_tbl]
+
+        if main_tbl == "ei_case_entry":
+            model_kind = "共享病例底表"
+        elif re.match(r"^(mt|ct)", main_tbl, re.I):
+            model_kind = "动态模型表"
+        else:
+            model_kind = "其他业务表"
+        # 视图谓词：只有密接/确诊有外部依据，其余库内无证据
+        if menu in FIXED_KNOWN:
+            predicate, predicate_evidence = f"f_case_type={FIXED_KNOWN[menu]}", "外部依据"
+        elif menu in SHARED_BASE_VIEWS:
+            predicate, predicate_evidence = "", "库内无谓词证据"
+        else:
+            predicate, predicate_evidence = "", "非共享底表"
 
         mapped = unmapped = 0
         emitted = set()
@@ -604,19 +692,21 @@ def build(p, menus, demo_map):
                 mapped += bool(v2)
                 unmapped += (not v2)
                 rows.append({
-                    "菜单": menu, "表角色": info["kind"], "物理表": t,
+                    "菜单": menu, "模型ID": model_id, "模型类型": model_kind,
+                    "视图谓词": predicate, "谓词证据": predicate_evidence,
+                    "表角色": info["kind"], "物理表": t,
                     "物理表行数": p.rows_of(t), "关联主表": info["rel"], "外键字段": info["fk"],
                     "平台列名": fkey, "平台列标签": label or "",
                     "平台列类型": pcset.get(fkey, f.get("dataType") or ""),
                     "物理表含该列": "是" if exists else "否",
                     "V2行来源表": demo or "", "V2关联键": ref_join or "", "V2行数": drow,
                     "V2列名": v2 or "", "匹配方式": how, "取值来源": src,
-                    "状态": ("已映射" if src == "直接取值" else
-                             ("关联回填" if src == "关联回填" else
-                              ("菜单常量" if src == "菜单常量" else
-                               ("平台管理" if src == "平台管理" else
-                                ("V2无该字段" if src == "V2无该字段" else
-                                 ("列不存在" if not exists else "无来源")))))),
+                    "状态": ("列不存在" if not exists else
+                             "已映射" if src == "直接取值" else
+                             "关联回填" if src == "关联回填" else
+                             "菜单常量" if src == "菜单常量" else
+                             "平台管理" if src == "平台管理" else
+                             "V2无该字段" if src == "V2无该字段" else "无来源"),
                 })
         for enc, (full, bind) in forms.get(menu, {}).items():
             if enc in SKIP or enc in emitted:
@@ -624,33 +714,69 @@ def build(p, menus, demo_map):
             emitted.add(enc)
             tbl = bind if bind and p.rows_of(bind) is not None else main_tbl
             pcset = {c: dt for c, dt in p.cols_of(tbl)} if p.rows_of(tbl) is not None else {}
-            v2, how, src = match_v2(full, enc, dcols, v2_all, ref_cols, ref_join)
-            exists = enc in pcset
+            # 表单配置列名可能带 tableField 前缀（tableField160-f_code），
+            # 匹配与存在性判定都使用剥离后的物理列名
+            match_col = enc.split("-", 1)[1] if "-" in enc else enc
+            if re.fullmatch(r"tableField\d+", enc) and "f_id" in pcset:
+                # 纯 tableFieldN 是子表主键占位，物理列为 f_id
+                exists = True
+                how, src = "子表主键别名（物理列 f_id）", "平台管理"
+                v2 = None
+            else:
+                v2, how, src = match_v2(full, match_col, dcols, v2_all, ref_cols, ref_join)
+                exists = enc in pcset or match_col in pcset
             mapped += bool(v2)
             unmapped += (not v2)
             rows.append({
-                "菜单": menu, "表角色": "表单/列定义", "物理表": tbl,
+                "菜单": menu, "模型ID": model_id, "模型类型": model_kind,
+                "视图谓词": predicate, "谓词证据": predicate_evidence,
+                "表角色": "表单/列定义", "物理表": tbl,
                 "物理表行数": p.rows_of(tbl), "关联主表": "", "外键字段": "",
                 "平台列名": enc, "平台列标签": full or "",
-                "平台列类型": pcset.get(enc, ""), "物理表含该列": "是" if exists else "否",
+                "平台列类型": pcset.get(enc, pcset.get(match_col, "")),
+                "物理表含该列": "是" if exists else "否",
                 "V2行来源表": demo or "", "V2关联键": ref_join or "", "V2行数": drow,
                 "V2列名": v2 or "", "匹配方式": how, "取值来源": src,
-                "状态": ("已映射" if src == "直接取值" else
-                         ("关联回填" if src == "关联回填" else
-                          ("菜单常量" if src == "菜单常量" else
-                           ("平台管理" if src == "平台管理" else
-                            ("V2无该字段" if src == "V2无该字段" else
-                             ("列不存在" if not exists else "无来源")))))),
+                "状态": ("列不存在" if not exists else
+                         "已映射" if src == "直接取值" else
+                         "关联回填" if src == "关联回填" else
+                         "菜单常量" if src == "菜单常量" else
+                         "平台管理" if src == "平台管理" else
+                         "V2无该字段" if src == "V2无该字段" else "无来源"),
             })
 
         summary.append({
-            "菜单": menu, "主表": main_tbl, "主表行数": main_rows,
+            "菜单": menu, "模型ID": model_id, "模型类型": model_kind,
+            "视图谓词": predicate, "谓词证据": predicate_evidence,
+            "主表": main_tbl, "主表行数": main_rows,
             "主表来源": tbl_info[main_tbl]["src"], "子表": "; ".join(subs),
             "V2行来源表": demo or "无对应", "V2关联键": ref_join or "", "V2行数": drow,
             "平台字段数": mapped + unmapped, "已映射": mapped, "未匹配": unmapped,
             "视图病例类型": view_type, "状态": "",
         })
-    return rows, summary
+
+    inventory = []
+    for menu in menus:
+        info = menu_models.get(menu)
+        cands = []
+        for c in model_candidates.get(menu, []):
+            if c not in cands:
+                cands.append(c)
+        chosen = info["model_id"] if info else ""
+        inventory.append({
+            "菜单": menu,
+            "选中模型ID": chosen,
+            "选中视觉名称": vis_names.get(chosen, ""),
+            "选中主表": vis_mains.get(chosen, ""),
+            "候选模型ID": "; ".join(cands),
+            "候选视觉名称": "; ".join(vis_names.get(c, "(缺失)") for c in cands),
+            "候选主表": "; ".join(vis_mains.get(c, "(无)") for c in cands),
+            "候选数": len(cands),
+            "状态": ("多候选已择一，需复核" if (chosen and len(cands) > 1) else
+                     "已定位" if chosen else
+                     "候选均无视觉配置" if cands else "无moduleId"),
+        })
+    return rows, summary, inventory
 
 
 def self_test():
@@ -690,6 +816,10 @@ def self_test():
         if got != want_col or how != want_how or src != want_src:
             failed.append((label, col, want_col, want_how, want_src, got, how, src))
     assert len(MENUS) == 28, f"菜单数应为 28，实际 {len(MENUS)}"
+    assert "密接名单" in MENUS and "密切名单" not in MENUS, "必须使用真实库菜单名「密接名单」"
+    assert set(FIXED_KNOWN) <= set(SHARED_BASE_VIEWS), "固定分类必须属于共享底表菜单"
+    for menu, value in FIXED_KNOWN.items():
+        assert SHARED_BASE_VIEWS[menu][0] == value, f"{menu} 的固定分类与 SHARED_BASE_VIEWS 不一致"
     for m in ("病例录入", "密接名单", "用户反馈"):
         assert m in DEMO_FOR_MENU, f"{m} 缺少 V2 映射声明"
     if failed:
@@ -723,7 +853,7 @@ def main():
         print(f"数据库连接失败: {e}", file=sys.stderr)
         return 1
 
-    rows, summary = build(p, MENUS, DEMO_FOR_MENU)
+    rows, summary, inventory = build(p, MENUS, DEMO_FOR_MENU)
 
     with open(os.path.join(OUT_DIR, "field_mapping.csv"), "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
@@ -733,6 +863,10 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
         w.writeheader()
         w.writerows(summary)
+    with open(os.path.join(OUT_DIR, "model_inventory.csv"), "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(inventory[0].keys()))
+        w.writeheader()
+        w.writerows(inventory)
 
     total = sum(s["平台字段数"] for s in summary)
     by_src = {}
@@ -743,13 +877,18 @@ def main():
     print(f"映射行 {len(rows)}，菜单 {len(summary)}，平台字段 {total}")
     print("  按取值来源:", " / ".join(f"{k} {v}" for k, v in sorted(by_src.items())))
     print("  按状态:", " / ".join(f"{k} {v}" for k, v in sorted(by_state.items())))
+    pending = [i["菜单"] for i in inventory if i["状态"] != "已定位"]
+    print(f"  模型定位: {len(inventory) - len(pending)}/{len(inventory)} 唯一确定"
+          + (f"；待复核 {pending}" if pending else ""))
     for s in summary:
-        print(f"  {s['菜单']:<12} {str(s['主表'])[:28]:<30} rows={str(s['主表行数']):<6} "
-              f"v2={str(s['V2行来源表']):<18} 字段={s['平台字段数']:<4} 已映射={s['已映射']:<4} "
-              f"未匹配={s['未匹配']:<4} 视图类型={s['视图病例类型'] or '-'}")
+        print(f"  {s['菜单']:<12} model={str(s['模型ID'])[:20]:<22} "
+              f"{str(s['主表'])[:26]:<28} 字段={s['平台字段数']:<4} 已映射={s['已映射']:<4} "
+              f"未匹配={s['未匹配']:<4} 证据={s['谓词证据']}")
     p.conn.close()
-    # 无来源字段存在时不宣告闭环
-    return 0 if by_src.get("无来源", 0) == 0 else 2
+    # 无来源字段存在、或模型未唯一确定时，不宣告闭环
+    if by_src.get("无来源", 0) != 0 or pending:
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
