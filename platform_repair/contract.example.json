@@ -1,0 +1,21 @@
+{
+  "scope": "EXAMPLE_ONLY_NOT_AUTHORITY",
+  "visual_id_col": "f_id",
+  "dialect": {
+    "table": "table",
+    "kind": "typeId",
+    "parent": "relationTable",
+    "parent_key": "tableField",
+    "child_key": "relationField",
+    "fields": "fields",
+    "column": "field",
+    "label": "fieldName"
+  },
+  "inventory": [
+    {
+      "menu": "病例录入",
+      "model_id": "568055681312096709"
+    }
+  ],
+  "notes": "示例不完整，不能通过全量门禁。不得提交患者映射或真实数据库。"
+}
