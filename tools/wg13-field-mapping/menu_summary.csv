@@ -1,8 +1,8 @@
 ﻿菜单,主表,主表行数,主表来源,子表,V2行来源表,V2关联键,V2行数,平台字段数,已映射,未匹配,视图病例类型,状态
 病例录入,ei_case_entry,13082,可视化配置,,cases,,3000,33,15,18,,
-初筛阳性名单,ei_case_entry,13082,可视化配置,,screening,case_id,250,33,15,18,疑似病例,
-密切名单,ei_case_entry,13082,物理表结构,,contacts,source_case_id,1800,33,15,18,无症状感染者,
-次密名单,ei_case_entry,13082,可视化配置,,secondary_contacts,source_case_id,1400,33,15,18,无症状感染者,
+初筛阳性名单,ei_case_entry,13082,可视化配置,,screening,case_id,250,33,15,18,,
+密接名单,ei_case_entry,13082,可视化配置,,contacts,source_case_id,1800,33,15,18,无症状感染者,
+次密名单,ei_case_entry,13082,可视化配置,,secondary_contacts,source_case_id,1400,33,15,18,,
 确诊名单,ei_case_entry,13082,可视化配置,,confirmed,case_id,700,33,15,18,确诊病例,
 开展流调,ei_case_entry,13082,可视化配置,ei_historical_epidemiology(0); ei_history_sampling(0); ei_vaccination(0); ei_tracking(0),investigations,case_id,1400,71,24,47,,
 信息采集,ei_case_entry,13082,可视化配置,ei_historical_epidemiology(0); ei_history_sampling(0); ei_vaccination(0); ei_tracking(0),information_collection,case_id,1400,71,25,46,,

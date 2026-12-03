@@ -37,8 +37,8 @@
 初筛阳性名单,子表,ei_case_entry,13082,,,f_disease_id,病症id,varchar,是,screening,case_id,250,,V2 无病症字典，需按业务规则补齐后关联 ei_diseas,无来源,无来源
 初筛阳性名单,子表,ei_case_entry,13082,,,f_disease_name,病症名,varchar,是,screening,case_id,250,,需经 f_disease_id 关联 ei_diseas.f_diseas_name 两跳取得,无来源,无来源
 初筛阳性名单,子表,ei_case_entry,13082,,,f_patient_id,病人id,varchar,是,screening,case_id,250,patient_id,外键对应,直接取值,已映射
-初筛阳性名单,子表,ei_case_entry,13082,,,f_case_type,病例类型,varchar,是,screening,case_id,250,,按菜单写入固定值「疑似病例」,菜单常量,菜单常量
-初筛阳性名单,子表,ei_case_entry,13082,,,f_case_type_id,病例类型id,varchar,是,screening,case_id,250,,按固定类型「疑似病例」反查 ei_case_type.f_id,菜单常量,菜单常量
+初筛阳性名单,子表,ei_case_entry,13082,,,f_case_type,病例类型,varchar,是,screening,case_id,250,,V2 cases 表无病例类型列，需按业务规则补齐（取值限 ei_case_type 字典）,无来源,无来源
+初筛阳性名单,子表,ei_case_entry,13082,,,f_case_type_id,病例类型id,varchar,是,screening,case_id,250,,V2 无对应名称列，需按 ei_case_type.f_name 反查字典主键,无来源,无来源
 初筛阳性名单,子表,ei_case_entry,13082,,,f_event_id,事件id,varchar,是,screening,case_id,250,case_id -> event_id,经 case_id 关联 cases.event_id,关联回填,关联回填
 初筛阳性名单,子表,ei_case_entry,13082,,,f_event,事件名称,varchar,是,screening,case_id,250,,需经 f_event_id 关联 ei_event.f_event_name 两跳取得,无来源,无来源
 初筛阳性名单,子表,ei_case_entry,13082,,,f_investigative_task_id,协查任务id,varchar,是,screening,case_id,250,,未匹配,无来源,无来源
@@ -65,46 +65,46 @@
 初筛阳性名单,子表,ei_case_entry,13082,,,f_isolation_days,隔离天数,varchar,是,screening,case_id,250,,V2 无隔离天数字段,无来源,无来源
 初筛阳性名单,子表,ei_case_entry,13082,,,f_recover,是否病愈,varchar,是,screening,case_id,250,,V2 无病愈标记字段,无来源,无来源
 初筛阳性名单,子表,ei_case_entry,13082,,,f_hospital,医院,varchar,是,screening,case_id,250,,V2 无医院字段,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_registration_date,日期(registration_date),date,是,contacts,source_case_id,1800,source_case_id -> registered_date,取 V2 cases.registered_date（经 source_case_id 关联 cases）,关联回填,关联回填
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_case_source,case_source,varchar,是,contacts,source_case_id,1800,source_case_id -> cohort,经 source_case_id 关联 cases.cohort,关联回填,关联回填
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_disease_id,id(disease_id),varchar,是,contacts,source_case_id,1800,,V2 无病症字典，需按业务规则补齐后关联 ei_diseas,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_disease_name,名称(disease_name),varchar,是,contacts,source_case_id,1800,,需经 f_disease_id 关联 ei_diseas.f_diseas_name 两跳取得,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_id,id(patient_id),varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id 关联 cases.patient_id,关联回填,关联回填
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_case_type,类型(case_type),varchar,是,contacts,source_case_id,1800,,按菜单写入固定值「无症状感染者」,菜单常量,菜单常量
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_case_type_id,id(case_type_id),varchar,是,contacts,source_case_id,1800,,按固定类型「无症状感染者」反查 ei_case_type.f_id,菜单常量,菜单常量
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_event_id,id(event_id),varchar,是,contacts,source_case_id,1800,source_case_id -> event_id,经 source_case_id 关联 cases.event_id,关联回填,关联回填
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_event,event,varchar,是,contacts,source_case_id,1800,,需经 f_event_id 关联 ei_event.f_event_name 两跳取得,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_investigative_task_id,id(investigative_task_id),varchar,是,contacts,source_case_id,1800,,未匹配,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_investigative_task,investigative_task,varchar,是,contacts,source_case_id,1800,,需经 f_investigative_task_id 关联 ei_investigative_task 两跳取得,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_investigative_task_way_id,id(investigative_task_way_id),varchar,是,contacts,source_case_id,1800,,V2 无对应名称列，需按 ei_investigative_task_way.f_investigative_task_way_name 反查字典主键,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_investigative_task_way_name,名称(investigative_task_way_name),varchar,是,contacts,source_case_id,1800,,需经 f_investigative_task_way_id 关联字典表两跳取得,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_event_number,数量(event_number),varchar,是,contacts,source_case_id,1800,source_case_id -> case_no,取 V2 cases.case_no（经 source_case_id 关联 cases）,关联回填,关联回填
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_investigation_method_id,id(investigation_method_id),varchar,是,contacts,source_case_id,1800,,V2 无对应名称列，需按 ei_investigation_method.f_investigation_method 反查字典主键,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_investigation_method_name,名称(investigation_method_name),varchar,是,contacts,source_case_id,1800,,需经 f_investigation_method_id 关联字典表两跳取得,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_upload_file,upload_file,varchar,是,contacts,source_case_id,1800,,附件字段，V2 演示数据集不含文件,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_name,名称(patient_name),varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_name 回填（V2 已脱敏，无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_gender,patient_gender,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_gender 回填（V2 无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_age,patient_age,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_age 回填（V2 无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_certificate_type,类型(patient_certificate_type),varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_certificate_type 回填（V2 无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_certificate_number,数量(patient_certificate_number),varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_certificate_number 回填（V2 无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_telephon_number,数量(patient_telephon_number),varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_telephon_number 回填（V2 无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_address,patient_address,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_address 回填（V2 无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_career,patient_career,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_career 回填（V2 无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_patient_domicile,patient_domicile,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_domicile 回填（V2 无该属性）,V2无该字段,V2无该字段
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_status,status,varchar,是,contacts,source_case_id,1800,source_case_id -> status,经 source_case_id 关联 cases.status,关联回填,关联回填
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_memberid,memberid,varchar,是,contacts,source_case_id,1800,,平台管理列,平台管理,平台管理
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_member_id,id(member_id),varchar,是,contacts,source_case_id,1800,,平台管理列,平台管理,平台管理
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_isolation_form,isolation_form,varchar,是,contacts,source_case_id,1800,,V2 无隔离方式字段,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_isolation_days,isolation_days,varchar,是,contacts,source_case_id,1800,,V2 无隔离天数字段,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_recover,recover,varchar,是,contacts,source_case_id,1800,,V2 无病愈标记字段,无来源,无来源
-密切名单,字典表(按物理列反推),ei_case_entry,13082,,,f_hospital,hospital,varchar,是,contacts,source_case_id,1800,,V2 无医院字段,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_registration_date,登记日期,date,是,contacts,source_case_id,1800,source_case_id -> registered_date,取 V2 cases.registered_date（经 source_case_id 关联 cases）,关联回填,关联回填
+密接名单,子表,ei_case_entry,13082,,,f_case_source,病例来源,varchar,是,contacts,source_case_id,1800,source_case_id -> cohort,经 source_case_id 关联 cases.cohort,关联回填,关联回填
+密接名单,子表,ei_case_entry,13082,,,f_disease_id,病症id,varchar,是,contacts,source_case_id,1800,,V2 无病症字典，需按业务规则补齐后关联 ei_diseas,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_disease_name,病症名,varchar,是,contacts,source_case_id,1800,,需经 f_disease_id 关联 ei_diseas.f_diseas_name 两跳取得,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_patient_id,病人id,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id 关联 cases.patient_id,关联回填,关联回填
+密接名单,子表,ei_case_entry,13082,,,f_case_type,病例类型,varchar,是,contacts,source_case_id,1800,,按菜单写入固定值「无症状感染者」,菜单常量,菜单常量
+密接名单,子表,ei_case_entry,13082,,,f_case_type_id,病例类型id,varchar,是,contacts,source_case_id,1800,,按固定类型「无症状感染者」反查 ei_case_type.f_id,菜单常量,菜单常量
+密接名单,子表,ei_case_entry,13082,,,f_event_id,事件id,varchar,是,contacts,source_case_id,1800,source_case_id -> event_id,经 source_case_id 关联 cases.event_id,关联回填,关联回填
+密接名单,子表,ei_case_entry,13082,,,f_event,事件名称,varchar,是,contacts,source_case_id,1800,,需经 f_event_id 关联 ei_event.f_event_name 两跳取得,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_investigative_task_id,协查任务id,varchar,是,contacts,source_case_id,1800,,未匹配,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_investigative_task,协查任务名称,varchar,是,contacts,source_case_id,1800,,需经 f_investigative_task_id 关联 ei_investigative_task 两跳取得,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_investigative_task_way_id,协查任务方式id,varchar,是,contacts,source_case_id,1800,,V2 无对应名称列，需按 ei_investigative_task_way.f_investigative_task_way_name 反查字典主键,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_investigative_task_way_name,协查任务方式名称,varchar,是,contacts,source_case_id,1800,,需经 f_investigative_task_way_id 关联字典表两跳取得,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_event_number,病例编号,varchar,是,contacts,source_case_id,1800,source_case_id -> case_no,取 V2 cases.case_no（经 source_case_id 关联 cases）,关联回填,关联回填
+密接名单,子表,ei_case_entry,13082,,,f_investigation_method_id,流调方式id,varchar,是,contacts,source_case_id,1800,,V2 无对应名称列，需按 ei_investigation_method.f_investigation_method 反查字典主键,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_investigation_method_name,流调方式名称,varchar,是,contacts,source_case_id,1800,,需经 f_investigation_method_id 关联字典表两跳取得,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_upload_file,上传文件,varchar,是,contacts,source_case_id,1800,,附件字段，V2 演示数据集不含文件,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_patient_name,病人姓名,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_name 回填（V2 已脱敏，无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_patient_gender,病人性别,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_gender 回填（V2 无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_patient_age,病人年龄,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_age 回填（V2 无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_patient_certificate_type,证件类型,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_certificate_type 回填（V2 无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_patient_certificate_number,证件号码,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_certificate_number 回填（V2 无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_patient_telephon_number,电话号码,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_telephon_number 回填（V2 无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_patient_address,居住地址,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_address 回填（V2 无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_patient_career,病人职业,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_career 回填（V2 无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_patient_domicile,户籍所在地,varchar,是,contacts,source_case_id,1800,source_case_id -> patient_id,经 source_case_id -> patient_id 关联 ei_patients.f_patient_domicile 回填（V2 无该属性）,V2无该字段,V2无该字段
+密接名单,子表,ei_case_entry,13082,,,f_status,状态,varchar,是,contacts,source_case_id,1800,source_case_id -> status,经 source_case_id 关联 cases.status,关联回填,关联回填
+密接名单,子表,ei_case_entry,13082,,,f_memberid,登录用户id,varchar,是,contacts,source_case_id,1800,,平台管理列,平台管理,平台管理
+密接名单,子表,ei_case_entry,13082,,,f_member_id,队员id,varchar,是,contacts,source_case_id,1800,,平台管理列,平台管理,平台管理
+密接名单,子表,ei_case_entry,13082,,,f_isolation_form,隔离方式,varchar,是,contacts,source_case_id,1800,,V2 无隔离方式字段,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_isolation_days,隔离天数,varchar,是,contacts,source_case_id,1800,,V2 无隔离天数字段,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_recover,是否病愈,varchar,是,contacts,source_case_id,1800,,V2 无病愈标记字段,无来源,无来源
+密接名单,子表,ei_case_entry,13082,,,f_hospital,医院,varchar,是,contacts,source_case_id,1800,,V2 无医院字段,无来源,无来源
 次密名单,子表,ei_case_entry,13082,,,f_registration_date,登记日期,date,是,secondary_contacts,source_case_id,1400,source_case_id -> registered_date,取 V2 cases.registered_date（经 source_case_id 关联 cases）,关联回填,关联回填
 次密名单,子表,ei_case_entry,13082,,,f_case_source,病例来源,varchar,是,secondary_contacts,source_case_id,1400,source_case_id -> cohort,经 source_case_id 关联 cases.cohort,关联回填,关联回填
 次密名单,子表,ei_case_entry,13082,,,f_disease_id,病症id,varchar,是,secondary_contacts,source_case_id,1400,,V2 无病症字典，需按业务规则补齐后关联 ei_diseas,无来源,无来源
 次密名单,子表,ei_case_entry,13082,,,f_disease_name,病症名,varchar,是,secondary_contacts,source_case_id,1400,,需经 f_disease_id 关联 ei_diseas.f_diseas_name 两跳取得,无来源,无来源
 次密名单,子表,ei_case_entry,13082,,,f_patient_id,病人id,varchar,是,secondary_contacts,source_case_id,1400,source_case_id -> patient_id,经 source_case_id 关联 cases.patient_id,关联回填,关联回填
-次密名单,子表,ei_case_entry,13082,,,f_case_type,病例类型,varchar,是,secondary_contacts,source_case_id,1400,,按菜单写入固定值「无症状感染者」,菜单常量,菜单常量
-次密名单,子表,ei_case_entry,13082,,,f_case_type_id,病例类型id,varchar,是,secondary_contacts,source_case_id,1400,,按固定类型「无症状感染者」反查 ei_case_type.f_id,菜单常量,菜单常量
+次密名单,子表,ei_case_entry,13082,,,f_case_type,病例类型,varchar,是,secondary_contacts,source_case_id,1400,,V2 cases 表无病例类型列，需按业务规则补齐（取值限 ei_case_type 字典）,无来源,无来源
+次密名单,子表,ei_case_entry,13082,,,f_case_type_id,病例类型id,varchar,是,secondary_contacts,source_case_id,1400,,V2 无对应名称列，需按 ei_case_type.f_name 反查字典主键,无来源,无来源
 次密名单,子表,ei_case_entry,13082,,,f_event_id,事件id,varchar,是,secondary_contacts,source_case_id,1400,source_case_id -> event_id,经 source_case_id 关联 cases.event_id,关联回填,关联回填
 次密名单,子表,ei_case_entry,13082,,,f_event,事件名称,varchar,是,secondary_contacts,source_case_id,1400,,需经 f_event_id 关联 ei_event.f_event_name 两跳取得,无来源,无来源
 次密名单,子表,ei_case_entry,13082,,,f_investigative_task_id,协查任务id,varchar,是,secondary_contacts,source_case_id,1400,,未匹配,无来源,无来源

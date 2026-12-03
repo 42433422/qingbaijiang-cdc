@@ -34,7 +34,7 @@ import sys
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 MENUS = [
-    "病例录入", "初筛阳性名单", "密切名单", "次密名单", "确诊名单", "开展流调", "信息采集",
+    "病例录入", "初筛阳性名单", "密接名单", "次密名单", "确诊名单", "开展流调", "信息采集",
     "流调完成情况", "协查病例流调", "协查病例录入", "本区协查", "外区协查", "事件管理",
     "病例类型", "发现方式", "接触方式", "流调方式", "协查任务", "协查任务方式",
     "物资基础档案表", "应急物资库", "应急物资入库单", "应急物资出库单", "应急队伍",
@@ -42,7 +42,7 @@ MENUS = [
 ]
 
 DEMO_FOR_MENU = {
-    "病例录入": "cases", "初筛阳性名单": "screening", "密切名单": "contacts",
+    "病例录入": "cases", "初筛阳性名单": "screening", "密接名单": "contacts",
     "次密名单": "secondary_contacts", "确诊名单": "confirmed", "开展流调": "investigations",
     "信息采集": "information_collection", "流调完成情况": "investigation_completed",
     "协查病例流调": "cooperation_investigations", "协查病例录入": "cooperation_cases",
@@ -65,7 +65,7 @@ DICT_MENU_TABLE = {
     "接触方式": "ei_contract_method",
     "流调方式": "ei_investigation_method",
     "协查任务方式": "ei_investigative_task_way",
-    "密切名单": "ei_case_entry",
+    "密接名单": "ei_case_entry",
 }
 
 LABEL_TO_V2 = {
@@ -232,12 +232,14 @@ DICT_LOOKUP = {
 
 # 平台 ei_case_entry 上 12 个菜单共用一张表，靠 f_case_type 的枚举值区分视图。
 # 行来源是 V2 的子集表，病例本体字段需通过子集表的外键关联 cases 取得。
+# 注意：库内 base_module_scheme 只存了「全部数据」，没有保存任何 f_case_type 过滤谓词。
+# 因此除密接/确诊两项有外部依据外，其余菜单的分类一律留空，不假设。
 # (菜单, 平台 f_case_type 固定值, V2 行来源表, 行来源表->cases 的外键列)
 SHARED_BASE_VIEWS = {
     "病例录入": ("", "cases", None),
-    "初筛阳性名单": ("疑似病例", "screening", "case_id"),
-    "密切名单": ("无症状感染者", "contacts", "source_case_id"),
-    "次密名单": ("无症状感染者", "secondary_contacts", "source_case_id"),
+    "初筛阳性名单": ("", "screening", "case_id"),
+    "密接名单": ("无症状感染者", "contacts", "source_case_id"),
+    "次密名单": ("", "secondary_contacts", "source_case_id"),
     "确诊名单": ("确诊病例", "confirmed", "case_id"),
     "开展流调": ("", "investigations", "case_id"),
     "信息采集": ("", "information_collection", "case_id"),
@@ -247,6 +249,10 @@ SHARED_BASE_VIEWS = {
     "本区协查": ("", "local_assignments", "case_id"),
     "外区协查": ("", "external_assignments", "case_id"),
 }
+
+# 有外部依据的固定分类（与仓库 platform_repair 的 FIXED_KNOWN 保持一致）；
+# 其余菜单的真实视图谓词必须来自授权导出或后端配置，不得由名称推断。
+FIXED_KNOWN = {"密接名单": "无症状感染者", "确诊名单": "确诊病例"}
 
 # 平台 f_case_type 的合法枚举（来自 ei_case_entry 实际分布）
 CASE_TYPE_ENUM = ["输入性病例", "疑似病例", "聚集性病例", "本地病例", "复阳病例",
@@ -684,7 +690,7 @@ def self_test():
         if got != want_col or how != want_how or src != want_src:
             failed.append((label, col, want_col, want_how, want_src, got, how, src))
     assert len(MENUS) == 28, f"菜单数应为 28，实际 {len(MENUS)}"
-    for m in ("病例录入", "密切名单", "用户反馈"):
+    for m in ("病例录入", "密接名单", "用户反馈"):
         assert m in DEMO_FOR_MENU, f"{m} 缺少 V2 映射声明"
     if failed:
         for f in failed:
