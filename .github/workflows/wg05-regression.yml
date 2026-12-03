@@ -1,0 +1,29 @@
+name: WG05 independent offline regression
+on:
+  pull_request:
+    paths:
+      - '演示数据/WG05_慢性病监测_仅演示/**'
+      - '.github/workflows/wg05-regression.yml'
+  push:
+    branches: ['data/wg05-isolated-demo', main]
+    paths:
+      - '演示数据/WG05_慢性病监测_仅演示/**'
+      - '.github/workflows/wg05-regression.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate offline tools and retain fail-closed live acceptance
+        shell: bash
+        run: |
+          node '演示数据/WG05_慢性病监测_仅演示/verify_wg05.mjs' > "$RUNNER_TEMP/wg05.json"
+          jq -e '.total == 13420 and .deterministic == true and (.errors | length) == 0 and .production_status == "NOT_VERIFIED"' "$RUNNER_TEMP/wg05.json"
