@@ -1,0 +1,150 @@
+{
+  "菜单名": "密接名单",
+  "父菜单": "风险人员管理",
+  "菜单ID": "592706514674843205",
+  "模型ID": "598779784629062725",
+  "enCode": "MJMD35e86",
+  "webType": "2",
+  "启用流程": null,
+  "字段总数": 10,
+  "字段": [
+    {
+      "标签": "病例编号",
+      "字段名": "f_event_number",
+      "组件类型": "input",
+      "控件标签": "OdsInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "姓名",
+      "字段名": "f_patient_name",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "性别",
+      "字段名": "f_patient_gender",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "年龄",
+      "字段名": "f_patient_age",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "登记日期",
+      "字段名": "f_registration_date",
+      "组件类型": "datePicker",
+      "控件标签": "JnpfDatePicker",
+      "必填": false,
+      "数据来源": "",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "证件号码",
+      "字段名": "f_patient_certificate_number",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "电话号码",
+      "字段名": "f_patient_telephon_number",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "病例类型id",
+      "字段名": "f_case_type_id",
+      "组件类型": "relationForm",
+      "控件标签": "JnpfRelationForm",
+      "必填": false,
+      "数据来源": "",
+      "字典ID": null,
+      "关联模型ID": "565833103998714309",
+      "关联显示字段": "f_casetype",
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "病例类型",
+      "字段名": "f_case_type",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    },
+    {
+      "标签": "居住地址",
+      "字段名": "f_patient_address",
+      "组件类型": "location",
+      "控件标签": "JnpfLocation",
+      "必填": false,
+      "数据来源": "",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_case_entry"
+    }
+  ],
+  "关联关系": [
+    {
+      "字段": "f_case_type_id",
+      "标签": "病例类型id",
+      "关联模型ID": "565833103998714309"
+    }
+  ],
+  "说明": "本模板来自服务器 /api/visualdev/OnlineDev/{modelId}/Config 的真实字段结构；字段名为 vmodel，标签为界面列名，选项来自系统字典或控件静态选项。"
+}

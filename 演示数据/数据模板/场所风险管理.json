@@ -1,0 +1,92 @@
+{
+  "菜单名": "场所风险管理",
+  "父菜单": "数据字典",
+  "菜单ID": "595981221960423301",
+  "模型ID": "595981180705249157",
+  "enCode": "changsuofengxianguanlic5b84",
+  "webType": "2",
+  "启用流程": null,
+  "字段总数": 6,
+  "字段": [
+    {
+      "标签": "低风险场所阈值",
+      "字段名": "f_low_risk_num",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": true,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_risk_place"
+    },
+    {
+      "标签": "中风险场所阈值",
+      "字段名": "f_middle_risk_num",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": true,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_risk_place"
+    },
+    {
+      "标签": "高风险场所阈值",
+      "字段名": "f_high_risk_num",
+      "组件类型": "input",
+      "控件标签": "JnpfInput",
+      "必填": true,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_risk_place"
+    },
+    {
+      "标签": "疾病发源场所",
+      "字段名": "f_origin_place",
+      "组件类型": "location",
+      "控件标签": "JnpfLocation",
+      "必填": true,
+      "数据来源": "",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_risk_place"
+    },
+    {
+      "标签": "以疾病发源场所中心多少米范围的场所",
+      "字段名": "f_origin_max",
+      "组件类型": "input",
+      "控件标签": "OdsInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_risk_place"
+    },
+    {
+      "标签": "除以疾病发源场所为中心范围的其他场所的距离",
+      "字段名": "f_normal_max",
+      "组件类型": "input",
+      "控件标签": "OdsInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_risk_place"
+    }
+  ],
+  "关联关系": [],
+  "说明": "本模板来自服务器 /api/visualdev/OnlineDev/{modelId}/Config 的真实字段结构；字段名为 vmodel，标签为界面列名，选项来自系统字典或控件静态选项。"
+}

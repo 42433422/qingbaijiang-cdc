@@ -1,0 +1,79 @@
+{
+  "菜单名": "应急物资出库单",
+  "父菜单": "应急物资管理",
+  "菜单ID": "626066227969735365",
+  "模型ID": "624166358782915141",
+  "enCode": "YJWZCKD341cb",
+  "webType": "2",
+  "启用流程": null,
+  "字段总数": 5,
+  "字段": [
+    {
+      "标签": "申请人",
+      "字段名": "f_proposer",
+      "组件类型": "userSelect",
+      "控件标签": "OdsUserSelect",
+      "必填": true,
+      "数据来源": "",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_outbound_shipments"
+    },
+    {
+      "标签": "申请日期",
+      "字段名": "f_application_date",
+      "组件类型": "datePicker",
+      "控件标签": "OdsDatePicker",
+      "必填": true,
+      "数据来源": "",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_outbound_shipments"
+    },
+    {
+      "标签": "申请人科室",
+      "字段名": "f_apply_for_department",
+      "组件类型": "depSelect",
+      "控件标签": "OdsDepSelect",
+      "必填": true,
+      "数据来源": "",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_outbound_shipments"
+    },
+    {
+      "标签": "备用字段",
+      "字段名": "f_column",
+      "组件类型": "input",
+      "控件标签": "OdsInput",
+      "必填": false,
+      "数据来源": "dynamic",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_outbound_shipments"
+    },
+    {
+      "标签": "物资明细",
+      "字段名": "tableField148",
+      "组件类型": "table",
+      "控件标签": "OdsInputTable",
+      "必填": false,
+      "数据来源": "",
+      "字典ID": null,
+      "关联模型ID": null,
+      "关联显示字段": null,
+      "选项": [],
+      "表名": "ei_outbound_sub"
+    }
+  ],
+  "关联关系": [],
+  "说明": "本模板来自服务器 /api/visualdev/OnlineDev/{modelId}/Config 的真实字段结构；字段名为 vmodel，标签为界面列名，选项来自系统字典或控件静态选项。"
+}
