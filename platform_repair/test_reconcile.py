@@ -64,8 +64,8 @@ def fixture():
         approvals["case_rows"].append({"id":rid,"patient_token":"DEMO-TOKEN"+str(i%2600),"disease_id":"DEMO-D1","case_type":names[0] if i==0 else names[1],"status":"DEMO-已完成","task_id":"DEMO-TASK1" if i<2441 else None})
     rules={k:{"kind":"unfiltered","evidence":"SYNTHETIC_TEST_PREDICATE"} for k in SOURCES}
     for k,v in FIXED_KNOWN.items():rules[k]={"kind":"fixed","value":v,"evidence":"SYNTHETIC_TEST_PREDICATE"}
-    for menu,source,sid,rid in [("病例录入","cases","DEMO-S1","DEMO-CASE0"),("密接名单","contacts","DEMO-S2","DEMO-CASE0"),("病例录入","cases","DEMO-S3","DEMO-CASE1"),("确诊名单","confirmed","DEMO-S4","DEMO-CASE1")]:
-        approvals["view_claims"].append({"menu":menu,"source":source,"source_id":sid,"physical_id":rid})
+    for view_menu,source,sid,rid in [("病例录入","cases","DEMO-S1","DEMO-CASE0"),("密接名单","contacts","DEMO-S2","DEMO-CASE0"),("病例录入","cases","DEMO-S3","DEMO-CASE1"),("确诊名单","confirmed","DEMO-S4","DEMO-CASE1")]:
+        approvals["view_claims"].append({"menu":view_menu,"source":source,"source_id":sid,"physical_id":rid})
         approvals["source_map"][source+":"+sid]=rid
     for i,menu_name in enumerate(("应急物资入库单","应急物资出库单")):
         approvals["order_details"][menu_name]=[{"id":"DEMO-LINE"+str(i)+"-"+str(j),"parent_id":"DEMO-ORDER"+str(i)+"-"+str(j),"material_id":"DEMO-MAT1","qty":1} for j in range(302)]
