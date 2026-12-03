@@ -38,32 +38,52 @@ function buildReport(input,asOf){
   const surveillance=read("surveillance",["记录ID","模拟病种编码","监测日期","监测状态"],"记录ID");
   if(surveillance){const f=filterDate(surveillance,"监测日期");reports.infectiousSurveillance={source:"WG04模拟传染病监测记录（非真实患者或法定报告）",...trend(f),disease:grouping(f.selected,r=>r["模拟病种编码"])};}
   const s=reports.infectiousSurveillance;
-  mark("11-02",!!s&&s.reconciled&&!s.invalidDate&&!s.futureDate,"传染病监测趋势需WG04数据；病例登记趋势独立展示，不替代监测。");
-  mark("11-03",!!reports.diseaseDistribution&&reports.diseaseDistribution.reconciled&&!reports.diseaseDistribution.groups.some(x=>x.key===unknown),"病例病症名称分组；病种编码与法定分类另需审核。");
+  mark("11-02",!!s&&s.detailCount>0&&s.reconciled&&!s.invalidDate&&!s.futureDate&&!s.disease.groups.some(x=>x.key===unknown),"传染病监测趋势需WG04数据；病例登记趋势独立展示，不替代监测。");
+  mark("11-03",!!reports.diseaseDistribution&&reports.diseaseDistribution.detailCount>0&&!cases.invalid&&!cases.future&&reports.diseaseDistribution.reconciled&&!reports.diseaseDistribution.groups.some(x=>x.key===unknown),"病例病症名称分组；病种编码与法定分类另需审核。");
   const regionMap=read("regions",["行政区划代码","行政区划名称","地址匹配词"],"地址匹配词");
   if(cases&&regionMap&&regionMap.length&&regionMap.every(r=>/^\d{6}(?:\d{3}){0,2}$/.test(r["行政区划代码"])&&r["行政区划名称"]&&r["地址匹配词"])){
     const byCode=new Map();let conflict=false;for(const r of regionMap){const k=r["行政区划代码"],n=r["行政区划名称"];if(byCode.has(k)&&byCode.get(k)!==n)conflict=true;byCode.set(k,n);}
     if(!conflict)reports.regionDistribution=grouping(cases.selected,r=>{const address=r["居住地址"];const hits=regionMap.filter(x=>address.includes(x["地址匹配词"])).sort((a,b)=>b["地址匹配词"].length-a["地址匹配词"].length);if(!hits.length)return unknown;const codes=new Set(hits.filter(x=>x["地址匹配词"].length===hits[0]["地址匹配词"].length).map(x=>x["行政区划代码"]));return codes.size===1?hits[0]["行政区划代码"]+" "+hits[0]["行政区划名称"]:unknown;});
   }
-  mark("11-04",!!reports.regionDistribution&&reports.regionDistribution.reconciled&&!reports.regionDistribution.groups.some(x=>x.key===unknown),"必须提供审核后的行政区划映射；未知或歧义地址不猜测、不输出原始地址。");
+  mark("11-04",!!reports.regionDistribution&&reports.regionDistribution.detailCount>0&&!cases.invalid&&!cases.future&&reports.regionDistribution.reconciled&&!reports.regionDistribution.groups.some(x=>x.key===unknown),"必须提供审核后的行政区划映射；未知或歧义地址不猜测、不输出原始地址。");
   const flow=read("flow",["ID","病例编号","创建时间","流调状态"]);
   const completed=read("flowCompleted",["ID","病例编号","流调状态"]);
   if(flow){const f=filterDate(flow,"创建时间"),g=grouping(f.selected,r=>r["流调状态"]);reports.investigation={...g,source:"开展流调（按任务ID去重校验）",invalidDate:f.invalid,futureDate:f.future,knownCompleted:f.selected.filter(r=>r["流调状态"]==="完成流调").length};}
   if(completed)reports.investigationCompletedView=grouping(completed,r=>r["流调状态"]);
-  mark("11-05",false,"已按各自视图原始状态统计；开展流调与完成情况状态枚举及任务关联未统一，不合并或计算跨视图完成率。");
+  const flowMap=read("flowMap",["映射ID","来源","记录ID","统一任务ID","统一状态"],"映射ID");let flowPass=false;
+  if(flow&&completed&&flowMap&&flow.length&&completed.length){const expected=new Map();for(const [source,rows] of [["开展流调",flow],["流调完成情况",completed]])for(const row of rows)expected.set(JSON.stringify([source,row.ID]),row);
+    const seen=new Set(),canonical=new Map(),sourceTask=new Set();let invalid=0;
+    for(const row of flowMap){const source=row["来源"],k=JSON.stringify([source,row["记录ID"]]),id=row["统一任务ID"],status=row["统一状态"],original=expected.get(k),sk=JSON.stringify([source,id]);
+      if(!original||seen.has(k)||sourceTask.has(sk)||!id||!["未开始","进行中","待复核","已完成","已取消"].includes(status)){invalid++;continue;}
+      seen.add(k);sourceTask.add(sk);const prev=canonical.get(id);if(prev&&(prev.status!==status||prev.caseNumber!==original["病例编号"]))invalid++;
+      if(!prev)canonical.set(id,{status,caseNumber:original["病例编号"],sources:new Set([source])});else prev.sources.add(source);}
+    const missing=expected.size-seen.size,orphanCompleted=[...canonical.values()].filter(x=>x.sources.has("流调完成情况")&&!x.sources.has("开展流调")).length;
+    const active=filterDate(flow,"创建时间"),windowIds=new Set(active.selected.map(x=>x.ID));
+    const selected=flowMap.filter(x=>x["来源"]==="开展流调"&&windowIds.has(x["记录ID"]));const g=grouping(selected,x=>x["统一状态"]);
+    reports.investigationCanonical={...g,invalid,missing,orphanCompleted};
+    flowPass=!invalid&&!missing&&!orphanCompleted&&!active.invalid&&!active.future&&g.detailCount>0&&g.reconciled;
+  }
+  mark("11-05",flowPass,"原始视图独立展示；经审核的统一任务ID/状态映射完整、无冲突且可对账时才通过离线门禁。");
   const tasks=read("tasks",["ID","协查任务时间","协查状态","协查任务名称"]);
   const local=read("local",["ID","协查任务名称","登记日期","流调状态"]);
   const external=read("external",["ID","协查任务名称","登记日期","流调状态"]);
   if(tasks){const f=filterDate(tasks,"协查任务时间");reports.collaborationTasks={...grouping(f.selected,r=>r["协查状态"]),invalidDate:f.invalid,futureDate:f.future,source:"协查任务，原始是/否状态不擅自转换"};}
   if(local){const f=filterDate(local,"登记日期");reports.localCollaboration={...grouping(f.selected,r=>r["流调状态"]),invalidDate:f.invalid,futureDate:f.future};}
   if(external){const f=filterDate(external,"登记日期");reports.externalCollaboration={...grouping(f.selected,r=>r["流调状态"]),invalidDate:f.invalid,futureDate:f.future};}
-  mark("11-06",false,"任务与本区/外区病例分别统计；任务名称不是可靠业务外键，缺少统一任务ID映射及状态字典。");
+  const taskLinks=read("taskLinks",["关联ID","来源","记录ID","任务ID"],"关联ID");
+  const taskStatuses=read("taskStatuses",["原始状态","统一状态"],"原始状态");let taskPass=false;
+  if(tasks&&local&&external&&taskLinks&&taskStatuses&&tasks.length){const taskIds=new Set(tasks.map(x=>x.ID)),expected=new Set();for(const [name,rows] of [["本区协查",local],["外区协查",external]])for(const row of rows)expected.add(JSON.stringify([name,row.ID]));
+    let invalid=0;const seen=new Set();for(const row of taskLinks){const k=JSON.stringify([row["来源"],row["记录ID"]]);if(!expected.has(k)||seen.has(k)||!taskIds.has(row["任务ID"])){invalid++;continue;}seen.add(k);}
+    const missing=expected.size-seen.size,states=new Map(taskStatuses.map(x=>[x["原始状态"],x["统一状态"]]));
+    const f=filterDate(tasks,"协查任务时间"),g=grouping(f.selected,x=>states.get(x["协查状态"]));const invalidStates=tasks.filter(x=>!["未开始","进行中","已完成","已取消"].includes(states.get(x["协查状态"]))).length;
+    reports.collaborationCanonical={...g,linkedCases:seen.size,invalid,missing,invalidStates};taskPass=!invalid&&!missing&&!invalidStates&&!f.invalid&&!f.future&&g.detailCount>0&&g.reconciled;}
+  mark("11-06",taskPass,"任务与本区/外区病例独立统计；统一统计需真实任务ID关联及审核后的状态字典。");
   const chronic=read("chronic",["记录ID","监测日期","病种","行政区划代码","年龄组","性别"],"记录ID");
   if(chronic){const f=filterDate(chronic,"监测日期");reports.chronic={...trend(f),dimensions:Object.fromEntries(["病种","行政区划代码","年龄组","性别"].map(k=>[k,grouping(f.selected,r=>r[k])]))};}
-  mark("11-07",!!reports.chronic&&reports.chronic.reconciled&&!reports.chronic.invalidDate&&!reports.chronic.futureDate&&Object.values(reports.chronic.dimensions).every(g=>g.reconciled&&!g.groups.some(x=>x.key===unknown)),"使用独立慢病监测记录，不用病症库字典或病例登记替代。");
+  mark("11-07",!!reports.chronic&&reports.chronic.detailCount>0&&reports.chronic.reconciled&&!reports.chronic.invalidDate&&!reports.chronic.futureDate&&Object.values(reports.chronic.dimensions).every(g=>g.reconciled&&!g.groups.some(x=>x.key===unknown)),"使用独立慢病监测记录，不用病症库字典或病例登记替代。");
   const risk=read("risk",["记录ID","监测日期","危害因素","风险等级","行政区划代码"],"记录ID");
   if(risk){const f=filterDate(risk,"监测日期");reports.healthRisk={...trend(f),dimensions:Object.fromEntries(["危害因素","风险等级","行政区划代码"].map(k=>[k,grouping(f.selected,r=>r[k])]))};}
-  mark("11-08",!!reports.healthRisk&&reports.healthRisk.reconciled&&!reports.healthRisk.invalidDate&&!reports.healthRisk.futureDate&&Object.values(reports.healthRisk.dimensions).every(g=>g.reconciled&&!g.groups.some(x=>x.key===unknown)),"使用危害因素监测结果，风险阈值配置不等同风险事件。");
+  mark("11-08",!!reports.healthRisk&&reports.healthRisk.detailCount>0&&reports.healthRisk.reconciled&&!reports.healthRisk.invalidDate&&!reports.healthRisk.futureDate&&Object.values(reports.healthRisk.dimensions).every(g=>g.reconciled&&!g.groups.some(x=>x.key===unknown)),"使用危害因素监测结果，风险阈值配置不等同风险事件。");
   const inventory=read("inventory",["ID","物资编号","批次号","仓库","计量单位","剩余数量","可用数量","在途数量"]);
   const inbound=read("inbound",["ID","物资明细"]),outbound=read("outbound",["ID","物资明细"]);
   const ledger=read("ledger",["物资编号","批次号","仓库","计量单位","期初数量","入库数量","出库数量","截止日期","台账行ID"],"台账行ID");
@@ -84,7 +104,7 @@ function buildReport(input,asOf){
   const coverage=s??caseTrend;
   reports.coverage={monthsRequested:36,start,end:asOf,currentMonthPartial:true,source:s?"WG04监测":caseTrend?"病例登记（非传染病监测）":null,observedMonths:coverage?.month.filter(x=>x.observed).length??null,emptyMonths:coverage?.month.filter(x=>!x.observed).map(x=>x.key)??null};
   mark("11-11",!!s&&s.month.every(x=>x.observed)&&!s.invalidDate&&!s.futureDate,"36个月含截止日所在月；空月份只表示快照无记录，不证明业务真实为零。");
-  const panels=["caseRegistrations","diseaseDistribution","regionDistribution","investigation","collaborationTasks","chronic","healthRisk","inventory","emergencyTeams"];
+  const panels=["caseRegistrations","infectiousSurveillance","diseaseDistribution","regionDistribution","investigation","collaborationTasks","chronic","healthRisk","inventory","emergencyTeams"];
   reports.home=Object.fromEntries(panels.map(k=>[k,reports[k]??null]).map(([k,v])=>[k,v?{count:v.detailCount??v.teamCount??null,scope:k==="inventory"||k==="emergencyTeams"?"snapshot":"window"}:null]));
   mark("11-01",panels.every(k=>reports.home[k]!==null)&&["11-02","11-03","11-04","11-05","11-06","11-07","11-08","11-09","11-10"].every(k=>checks[k].status==="OFFLINE_PASS"),"首页从同一计算结果取值；缺失指标为null，不填充示例数字。");
   const recs=Object.entries(reports).filter(([,v])=>typeof v.reconciled==="boolean");const failures=recs.filter(([,v])=>!v.reconciled).map(([k])=>k);
@@ -119,7 +139,18 @@ function selfTest(){
   assert(buildReport({inventory,ledger:wrong},"2026-12-03").checks["11-09"].status==="BLOCKED","ledger mismatch");
   let rejected=false;try{parseCsv("a,b\n1,2,3\n");}catch{rejected=true;}assert(rejected,"malformed CSV");
   const html=renderHtml(r);assert(html.includes("未观察月份")&&!html.includes("甲区</td><td>乙区"),"aggregate dashboard");
-  return {assertions:10,status:"PASS"};
+  const empty={header:sample.header,rows:[]};assert(buildReport({cases:empty},"2026-12-03").checks["11-03"].status==="BLOCKED","empty data cannot pass");
+  const flow=parseCsv("ID,病例编号,创建时间,流调状态\nF,C,2026-12-02,完成流调\n"),flowCompleted=parseCsv("ID,病例编号,流调状态\nV,C,已完成\n");
+  const flowMap=parseCsv("映射ID,来源,记录ID,统一任务ID,统一状态\n1,开展流调,F,T,已完成\n2,流调完成情况,V,T,已完成\n");
+  assert(buildReport({flow,flowCompleted,flowMap},"2026-12-03").checks["11-05"].status==="OFFLINE_PASS","canonical flow link");
+  const conflict={header:flowMap.header,rows:[flowMap.rows[0],{...flowMap.rows[1],["统一状态"]:"进行中"}]};
+  assert(buildReport({flow,flowCompleted,flowMap:conflict},"2026-12-03").checks["11-05"].status==="BLOCKED","conflicting flow state");
+  const tasks=parseCsv("ID,协查任务时间,协查状态,协查任务名称\nT,2026-12-02,是,测试任务\n"),local=parseCsv("ID,协查任务名称,登记日期,流调状态\nL,测试任务,2026-12-02,已完成\n"),external=parseCsv("ID,协查任务名称,登记日期,流调状态\nE,测试任务,2026-12-02,已完成\n");
+  const taskLinks=parseCsv("关联ID,来源,记录ID,任务ID\n1,本区协查,L,T\n2,外区协查,E,T\n"),taskStatuses=parseCsv("原始状态,统一状态\n是,已完成\n");
+  assert(buildReport({tasks,local,external,taskLinks,taskStatuses},"2026-12-03").checks["11-06"].status==="OFFLINE_PASS","canonical task link");
+  const broken={header:taskLinks.header,rows:[taskLinks.rows[0],{...taskLinks.rows[1],["任务ID"]:"missing"}]};
+  assert(buildReport({tasks,local,external,taskLinks:broken,taskStatuses},"2026-12-03").checks["11-06"].status==="BLOCKED","orphan task link");
+  return {assertions:15,status:"PASS"};
 }
 const paths={
   "cases": "演示数据/病例录入.csv",
@@ -138,7 +169,10 @@ const paths={
   "chronic": "WG11_统计输入/慢病监测记录.csv",
   "risk": "WG11_统计输入/健康危害因素监测记录.csv",
   "ledger": "WG11_统计输入/物资库存台账.csv",
-  "membership": "WG11_统计输入/应急队员归属.csv"
+  "membership": "WG11_统计输入/应急队员归属.csv",
+  "flowMap": "WG11_统计输入/流调统一状态映射.csv",
+  "taskLinks": "WG11_统计输入/协查病例任务关联.csv",
+  "taskStatuses": "WG11_统计输入/协查状态字典.csv"
 };
 export {parseCsv,buildReport,renderHtml,selfTest};
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
