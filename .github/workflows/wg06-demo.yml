@@ -1,0 +1,24 @@
+name: WG06 isolated health risk demo
+on:
+  pull_request:
+    paths:
+      - 'wg06/**'
+      - '.github/workflows/wg06-demo.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'wg06/**'
+      - '.github/workflows/wg06-demo.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node wg06/demo.mjs --self-test
+      - run: node wg06/demo.mjs --generate "$RUNNER_TEMP/wg06-demo.json"
+      - run: node wg06/demo.mjs --verify "$RUNNER_TEMP/wg06-demo.json"
