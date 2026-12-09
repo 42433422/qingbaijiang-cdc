@@ -1,0 +1,7 @@
+reference-work/
+__pycache__/
+.pytest_cache/
+*.sqlite
+*.sqlite-*
+*.enc
+.env
